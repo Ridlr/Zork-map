@@ -1,4 +1,4 @@
-/* zw.js - Zork map widget. Built from zmap.js + atlas.json (src e3954f5c428d). */
+/* zw.js - Zork map widget. Built from zmap.js + atlas.json (src c82781f3a2c6). */
 const module = {exports: {}};
 /* zmap.js - Zork map renderer. Pure function: render(atlas, state, opts) -> SVG string. Runs in Node and browsers. */
 (function (root) {
@@ -124,6 +124,15 @@ const ICON = {
   coffin: `<path d="M-3-8h6l3 4-2 12h-8l-2-12z" fill="#6e4a2a" stroke="${INK}" stroke-width=".8"/>`,
   statue: `<circle cy="-5" r="2.6" fill="#b9b3a6" stroke="${INK}" stroke-width=".6"/><path d="M-4 7v-7l4-3 4 3v7z" fill="#b9b3a6" stroke="${INK}" stroke-width=".6"/>`,
   machine:`<rect x="-7" y="-6" width="14" height="12" fill="#8d8a83" stroke="${INK}" stroke-width=".8"/><circle r="3.5" fill="none" stroke="${INK}"/><path d="M-5-4h2" stroke="#b5402a" stroke-width="1.5"/>`,
+  door:   `<rect x="-5" y="-8" width="10" height="15" rx="1" fill="#8a5a2b" stroke="${INK}" stroke-width=".9"/><path d="M-5-3h10M-5 3h10" stroke="${INK}" stroke-width=".5"/><circle cx="2.8" r="1" fill="${GOLD}"/>`,
+  window: `<rect x="-7" y="-6" width="14" height="12" fill="#bcd3d3" stroke="${INK}" stroke-width="1"/><path d="M0-6v12M-7 0h14" stroke="${INK}" stroke-width=".8"/>`,
+  plant:  `<path d="M0 7V-2" stroke="#4f6b2a" stroke-width="1.4"/><path d="M0 1q-6-1-6-6q5 0 6 5zM0-1q6-1 6-6q-5 0-6 5z" fill="#6f9a3a" stroke="${INK}" stroke-width=".7"/>`,
+  lump:   `<path d="M-7 5l2-7 5-3 5 2 2 6-4 3h-7z" fill="#4a4540" stroke="${INK}" stroke-width=".8"/>`,
+  plank:  `<rect x="-8" y="-2.5" width="16" height="5" transform="rotate(-30)" fill="#9c7440" stroke="${INK}" stroke-width=".8"/>`,
+  chain:  `<g fill="none" stroke="#8d8f94" stroke-width="1.6"><ellipse cx="-4" cy="-3" rx="3" ry="2" transform="rotate(-40 -4 -3)"/><ellipse rx="3" ry="2" transform="rotate(50)"/><ellipse cx="4" cy="3" rx="3" ry="2" transform="rotate(-40 4 3)"/></g>`,
+  mirror: `<ellipse rx="5" ry="7" fill="#d8e4e8" stroke="#b8892f" stroke-width="1.6"/><path d="M-2-3l3-2" stroke="#fff" stroke-width="1"/>`,
+  cloth:  `<path d="M-4-7h8l3 14h-14z" fill="#5b3d78" stroke="${INK}" stroke-width=".8"/>`,
+  music:  `<ellipse cy="3" rx="4" ry="4.5" fill="#8a4b22" stroke="${INK}" stroke-width=".8"/><path d="M0-1V-8" stroke="${INK}" stroke-width="1.4"/>`,
   item:   `<path d="M0-6l1.8 4.2 4.2 1.8-4.2 1.8L0 6l-1.8-4.2L-6 0l4.2-1.8z" fill="${GOLD}" stroke="${INK}" stroke-width=".7"/>`,
   // creatures: token style
   foe:    `<circle r="8" fill="#7a2a22" stroke="${INK}" stroke-width="1"/><circle r="6" fill="#c8b48a"/><path d="M-4-5l1.5 3M4-5l-1.5 3M-3 2q3 2 6 0" stroke="${INK}" stroke-width="1.1" fill="none"/><circle cx="-2" cy="-1" r=".9" fill="${INK}"/><circle cx="2" cy="-1" r=".9" fill="${INK}"/>`,
@@ -145,8 +154,18 @@ const ICON_KEYS = [
   [/idol|figurine|statuette|scarab|jade|ivory|sceptre|scepter|crown|bracelet|necklace|ring|chalice/, 'idol'],
   [/statue/, 'statue'], [/cup|goblet|trophy/, 'cup'], [/case/, 'case'], [/rug|carpet|mat\b/, 'rug'],
   [/table|desk|altar|bench|counter/, 'table'], [/box|crate|basket|buoy|wand|stick|cube|brick/, 'box'],
-  [/mailbox/, 'mailbox'], [/bell/, 'bell'], [/coffin|sarcophagus/, 'coffin'], [/machine|panel|button|bolt|switch/, 'machine']
+  [/mailbox/, 'mailbox'], [/bell/, 'bell'], [/coffin|sarcophagus/, 'coffin'], [/machine|panel|button|bolt|switch/, 'machine'],
+  [/\bdoor|gate|portcullis/, 'door'], [/window/, 'window'], [/rose|moss|leaves|leaf|plant|flower|vine|tree|bush|nest/, 'plant'],
+  [/bodies/, 'bones'], [/coal|slag|pile|material|plastic|rock|lump/, 'lump'], [/timber|plank|ladder|staff|club|pole/, 'plank'],
+  [/chain/, 'chain'], [/mirror/, 'mirror'], [/cloak|hood|robe|cloth|garment/, 'cloth'], [/violin|lute|instrument|flute/, 'music'],
+  [/bauble/, 'trinket'], [/teapot|\bpot\b/, 'cup'], [/opener/, 'blade'], [/stamp|brochure|degree/, 'scroll'], [/candy/, 'food'],
+  [/cage/, 'box'], [/pedestal/, 'table']
 ];
+// neutral legend names for item icons (no hints about value or purpose)
+const ILAB = {sword: 'weapon', blade: 'blade', lamp: 'lamp', key: 'key', chest: 'chest', gem: 'gem', coins: 'coins', trinket: 'trinket', book: 'book', scroll: 'paper',
+  bottle: 'bottle', food: 'food', rope: 'rope', bag: 'bag', boat: 'boat', bones: 'remains', egg: 'egg', tool: 'tool', idol: 'figurine', torch: 'torch', cup: 'vessel',
+  case: 'case', rug: 'rug', table: 'table', box: 'box', mailbox: 'mailbox', bell: 'bell', candle: 'candles', coffin: 'coffin', statue: 'statue', machine: 'machine',
+  door: 'door', window: 'window', plant: 'plant', lump: 'lump', plank: 'wood', chain: 'chain', mirror: 'mirror', cloth: 'cloth', music: 'instrument', item: 'object'};
 function iconFor(name) {
   const n = String(name).toLowerCase();
   if (/mailbox/.test(n)) return 'mailbox';
@@ -289,7 +308,7 @@ function render(atlas, st, opt) {
         stubs.push({a, dir: side, kind, label: tg !== '?' && rooms[tg] && (rooms[tg].s || 'main') !== sheet ? '' : ''});
       }
     }
-    for (const f of rooms[k].f || []) doors.push({a, dir: f[0], kind: f[1]});
+    for (const f of rooms[k].f || []) if (!(ex[f[0]] && exKnown(k, f[0], parseEx(ex[f[0]])))) doors.push({a, dir: f[0], kind: f[1]});
   }
 
   // ---- viewport
@@ -633,7 +652,8 @@ function render(atlas, st, opt) {
   const ls = Math.min(1.3, Math.max(1, sc * .6)), fs = f1(12.5 * ls), fss = f1(10 * ls);
   const style = `<style>#${pre} text{font-family:"IM Fell English",Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;text-anchor:middle;paint-order:stroke;stroke-linejoin:round}#${pre} .${id('l')}{font-size:${fs}px;font-style:italic;font-weight:600;fill:${INK};stroke:${PARCH};stroke-width:3.2px}#${pre} .${id('s')}{font-size:${fss}px;font-weight:700;fill:#5a1f12;stroke:${PARCH};stroke-width:2.6px;letter-spacing:.5px}#${pre} .${id('q')}{font:700 ${r0(17 * Math.max(1, fs / 12.5))}px Georgia,serif;fill:#ffcf3f;stroke:${INK};stroke-width:3.4px}</style>`;
   const svg = `<svg ${opt.xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}id="${pre}" viewBox="${vx} ${vy} ${vw} ${vh}" width="100%" style="display:block;border-radius:10px">${style}<defs>${defs.join('')}</defs>${out.join('')}</svg>`;
-  return {svg, view: [vx, vy, vw, vh], sheet, legend: LEG.map(e => e[0]).filter(k => LG.has(k))};
+  const legend = LEG.map(e => e[0]).filter(k => LG.has(k)).concat(Object.keys(ICON).filter(k => usedIcons.has(k) && !LG.has(k) && ILAB[k]).map(k => 'i:' + k));   // item icons as i:<icon>
+  return {svg, view: [vx, vy, vw, vh], sheet, legend};
 }
 
 // ---------- legend ----------
@@ -658,7 +678,7 @@ const LEG = [
 // keys -> {svg, h}: parchment strip listing only the marker types on the map
 function renderLegend(keys, opt) {
   opt = opt || {};
-  const ks = new Set(keys || []), ent = LEG.filter(e => ks.has(e[0]));
+  const ks = new Set(keys || []), ent = LEG.filter(e => ks.has(e[0])).concat([...ks].filter(k => k.startsWith('i:') && ICON[k.slice(2)] && ILAB[k.slice(2)]).map(k => [k, ILAB[k.slice(2)], `<g transform="scale(.95)">${ICON[k.slice(2)]}</g>`]));
   if (!ent.length) return {svg: '', h: 0};
   const pre = opt.idp || ('zl' + (hash(ent.map(e => e[0]).join()) % 1296).toString(36)), id = n => pre + n, W = 400, RH = 22, out = [];
   let x = 14, row = 0;
@@ -762,7 +782,7 @@ export function decode(s) {
     seen: Object.fromEntries(Object.entries(s.s || {}).map(([i, v]) => [r(i), v.split('|')])),
     exam: s.e === undefined ? undefined : s.e.split('|').filter(Boolean)};
 }
-export const src = 'e3954f5c428d';
+export const src = 'c82781f3a2c6';
 export default function (id, s) {
   loadFont();
   if (s.h !== undefined) { const r = Z.render(A[s.g], decode(s), {zoom: s.z || 'player', sheet: s.sh, idp: id + 'm'}); document.getElementById(id).innerHTML = r.svg + Z.renderLegend(r.legend, {idp: id + 'l'}).svg; }
