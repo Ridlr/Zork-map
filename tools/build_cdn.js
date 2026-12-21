@@ -27,7 +27,7 @@ export function decode(s) {
 export const src = '${src}';
 export default function (id, s) {
   loadFont();
-  if (s.h !== undefined) document.getElementById(id).innerHTML = Z.render(A[s.g], decode(s), {zoom: s.z || 'player', sheet: s.sh, idp: id + 'm'}).svg;
+  if (s.h !== undefined) { const r = Z.render(A[s.g], decode(s), {zoom: s.z || 'player', sheet: s.sh, idp: id + 'm'}); document.getElementById(id).innerHTML = r.svg + Z.renderLegend(r.legend, {idp: id + 'l'}).svg; }
   if (s.I) document.getElementById(id + 'i').innerHTML = Z.renderInv({items: s.I.map(t => typeof t === 'string' ? {n: t} : {n: t[0], lt: t[1], tr: t[2]}), load: s.w}, {idp: id + 'n'}).svg;
 }
 `;

@@ -91,14 +91,15 @@ function encode(st, zoom, sheet) {     // compact state for dist/zw.js (2-char b
 function widget(st, zoom, sheet, show) {
   const g = cur(st), url = cdn(), sv = [];
   const r = show.map && Z.render(atlas(st), g, {zoom: zoom || 'player', sheet});
+  const lg = r && Z.renderLegend(r.legend);
   const iv = show.inv && invData(st.game, g), ri = iv && Z.renderInv(iv);
   const br = st.branch ? ' · <span style="color:var(--text-warning)">fracture</span>' : '';
   const foot = `<div style="font:12px/1.4 Georgia,serif;color:var(--text-secondary);text-align:center;margin-top:6px">${esc(stats(st, show.inv)).replace(/·/g, '&#183;')}${br}</div>`;
   const gap = show.map && show.inv ? 'margin-top:8px;' : '';
-  if (!url) return `<div style="max-width:440px;margin:0 auto">${r ? r.svg : ''}${ri ? `<div style="${gap}">${ri.svg}</div>` : ''}${foot}</div>`;
+  if (!url) return `<div style="max-width:440px;margin:0 auto">${r ? r.svg + lg.svg : ''}${ri ? `<div style="${gap}">${ri.svg}</div>` : ''}${foot}</div>`;
   const id = 'z' + Math.random().toString(36).slice(2, 6), o = show.map ? encode(st, zoom, sheet) : {};
   if (iv) { o.I = iv.items.map(t => t.tr ? [t.n, t.lt, 1] : t.lt ? [t.n, t.lt] : t.n); o.w = iv.load; }
-  if (r) sv.push(`<div id="${id}" style="aspect-ratio:${r.view[2]}/${r.view[3]};color:var(--text-secondary)"></div>`);
+  if (r) sv.push(`<div id="${id}" style="aspect-ratio:${r.view[2] * 400}/${Math.round(r.view[3] * 400 + (lg.h ? lg.h + 6 * 400 / 390 : 0) * r.view[2])};color:var(--text-secondary)"></div>`);   // map + legend (6px gap ~ 6 units)
   if (ri) sv.push(`<div id="${id}i" style="${gap}aspect-ratio:400/${ri.h};color:var(--text-secondary)"></div>`);
   return `<div style="max-width:440px;margin:0 auto">${sv.join('')}${foot}</div>` +
     `<script>import("${url}").then(m=>m.default("${id}",${JSON.stringify(o).replace(/</g, '\\u003c')})).catch(()=>{document.getElementById("${id}${r ? '' : 'i'}").textContent="Map could not load"})</script>`;

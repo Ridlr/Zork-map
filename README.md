@@ -58,6 +58,8 @@ Env overrides: `ZORK_STATE`, `ZORK_SAVE`, `ZORK_ATLAS`.
 
 ## Rules the renderer enforces
 
+- A legend under the map lists only the marker types on that map; it grows as new ones appear.
+
 - Only visited rooms are drawn; everything else is black fog.
 - Exits: gold triangles. Up/down labeled. Doors, windows, grates, trap doors drawn as glyphs. Boarded/nailed doors shown with no marker.
 - Secret exits (`|kind!` in atlas) hidden until `found` (`go` through one marks it found).

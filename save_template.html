@@ -53,6 +53,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:16px 0 28px}
   <div class="tabs" id="sheets"></div>
   <div id="map"><div class="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="me" aria-label="Center on player">&#9673;</button></div>
     <div class="zl"><button data-z="near">Near</button><button data-z="all">Whole map</button></div></div>
+  <div id="legend"></div>
   <div class="stats" id="stats"></div>
   <section id="inv"></section>
   <section><h2>Fractures</h2><div id="ach"></div></section>
@@ -89,6 +90,7 @@ function draw(){
   map.querySelectorAll('svg').forEach(function(n){ n.remove(); });
   map.insertAdjacentHTML('afterbegin', r.svg);
   svg = map.querySelector('svg'); vb = r.view; base = 1;
+  $('legend').innerHTML = Z.renderLegend(r.legend, {idp: 'zleg'}).svg;
   svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]); svg.style.width = vb[2] + 'px'; svg.style.height = vb[3] + 'px'; svg.style.borderRadius = '0';
   me = null;
   if (here.s === sheet) { var g = Z.geom(G.here, here); me = [g.cx, g.cy]; focus(g.cx, g.cy, 420); } else fitAll();

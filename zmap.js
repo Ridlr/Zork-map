@@ -153,6 +153,16 @@ function iconFor(name) {
   return 'item';
 }
 
+// door glyphs, drawn across a wall at the origin (shared by map and legend)
+const DOORG = {
+  window: `<rect x="-11" y="-3" width="22" height="6" fill="#bcd3d3" stroke="${INK}" stroke-width="1.3"/><path d="M0-3v6" stroke="${INK}"/>`,
+  grate: `<rect x="-10" y="-5" width="20" height="10" fill="#3b3934" stroke="${INK}" stroke-width="1.2"/><path d="M-6-5v10M-2-5v10M2-5v10M6-5v10" stroke="#9aa0a8" stroke-width="1.2"/>`,
+  trap: `<rect x="-9" y="-9" width="18" height="18" fill="#7a5634" stroke="${INK}" stroke-width="1.4"/><path d="M-9 0h18" stroke="${INK}"/><circle cx="5" r="1.6" fill="${GOLD}"/>`,
+  sealed: `<rect x="-11" y="-4" width="22" height="8" fill="#7a5634" stroke="${INK}" stroke-width="1.3"/><path d="M-10-6l20 12M-10 6l20-12" stroke="#a8835a" stroke-width="2.4"/><path d="M-10-6l20 12M-10 6l20-12" stroke="${INK}" stroke-width=".6"/>`,
+  arch: `<rect x="-9" y="-4" width="18" height="8" fill="#a8835a"/><path d="M-9-4v8M9-4v8" stroke="${INK}" stroke-width="2"/>`,
+  door: `<rect x="-11" y="-3.5" width="22" height="7" fill="#8a5a2b" stroke="${INK}" stroke-width="1.3"/><circle cx="6" r="1.3" fill="${GOLD}"/>`
+};
+
 // ---------- utils ----------
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -234,7 +244,7 @@ function render(atlas, st, opt) {
   const G = {}; vis.forEach(k => G[k] = geom(k, rooms[k]));
 
   // ---- exits -> corridors & stubs
-  const links = [], stubs = [], doors = [], stairs = [];
+  const links = [], stubs = [], doors = [], stairs = [], LG = new Set();   // LG: marker types drawn, for the legend
   const done = new Set();
   const exKnown = (k, dir, e) => {
     if (/!$/.test(e.k) && !found.has(k + ':' + dir)) return false;    // secret, not found
@@ -441,6 +451,7 @@ function render(atlas, st, opt) {
     W(`<g mask="url(#${id('fm')})" opacity=".5"><g filter="url(#${id('b')})" fill="none" stroke="#000" stroke-width="12">${allR}</g></g>`);
   }
   // long jumps: dotted route line with short stubs at both ends
+  if (routes.length) LG.add('route');
   const routeSvg = routes.map(l => {
     const pa = l.a.anchor(l.da), pb = l.b.anchor(l.db), va = pa[2], vb = pb[2];
     return (`<path d="M${r0(pa[0])} ${r0(pa[1])}C${r0(pa[0] + va[0] * 60)} ${r0(pa[1] + va[1] * 60)} ${r0(pb[0] + vb[0] * 60)} ${r0(pb[1] + vb[1] * 60)} ${r0(pb[0])} ${r0(pb[1])}" fill="none" stroke="#c9b58a" stroke-width="2.2" stroke-dasharray="1 7" stroke-linecap="round" opacity=".75"/>`);
@@ -450,6 +461,7 @@ function render(atlas, st, opt) {
   // self-loop arrows / one-way chevrons
   for (const l of oneway) {
     if (!inView(l.a)) continue;
+    LG.add('oneway');
     const pa = l.a.anchor(l.da), pb = l.b.anchor(l.db), mx = (pa[0] + pb[0]) / 2 + (pa[2][0] + pb[2][0]) * 12, my = (pa[1] + pb[1]) / 2 + (pa[2][1] + pb[2][1]) * 12;
     const ang = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]) * 180 / Math.PI;
     W(`<path d="M-5-6l7 6-7 6" transform="translate(${r0(mx)} ${r0(my)}) rotate(${r0(ang)})" fill="none" stroke="#9b2c1f" stroke-width="2.6" stroke-linecap="round"/>`);
@@ -518,6 +530,7 @@ function render(atlas, st, opt) {
   // --- blind rooms (visited in darkness)
   for (const k of vis) {
     if (!blind.has(k)) continue; const g = G[k]; if (!inView(g)) continue;
+    LG.add('dark');
     W(`<ellipse cx="${r0(g.cx)}" cy="${r0(g.cy)}" rx="${r0(g.w * .55)}" ry="${r0(g.h * .55)}" fill="#0b0907" opacity=".85" filter="url(#${id('b')})"/>`);
   }
 
@@ -535,12 +548,8 @@ function render(atlas, st, opt) {
     const p = dr.a.anchor(dr.dir); if (!p) continue;
     const v = p[2], x = p[0] + v[0] * 6, y = p[1] + v[1] * 6, ang = Math.atan2(v[1], v[0]) * 180 / Math.PI + 90;
     const tf = `transform="translate(${r0(x)} ${r0(y)}) rotate(${r0(ang)})"`;
-    if (dr.kind === 'window') mark.push(`<g ${tf}><rect x="-11" y="-3" width="22" height="6" fill="#bcd3d3" stroke="${INK}" stroke-width="1.3"/><path d="M0-3v6" stroke="${INK}"/></g>`);
-    else if (dr.kind === 'grate') mark.push(`<g ${tf}><rect x="-10" y="-5" width="20" height="10" fill="#3b3934" stroke="${INK}" stroke-width="1.2"/><path d="M-6-5v10M-2-5v10M2-5v10M6-5v10" stroke="#9aa0a8" stroke-width="1.2"/></g>`);
-    else if (dr.kind === 'trap') mark.push(`<g ${tf}><rect x="-9" y="-9" width="18" height="18" fill="#7a5634" stroke="${INK}" stroke-width="1.4"/><path d="M-9 0h18" stroke="${INK}"/><circle cx="5" r="1.6" fill="${GOLD}"/></g>`);
-    else if (dr.kind === 'boarded' || dr.kind === 'nailed') mark.push(`<g ${tf}><rect x="-11" y="-4" width="22" height="8" fill="#7a5634" stroke="${INK}" stroke-width="1.3"/><path d="M-10-6l20 12M-10 6l20-12" stroke="#a8835a" stroke-width="2.4"/><path d="M-10-6l20 12M-10 6l20-12" stroke="${INK}" stroke-width=".6"/></g>`);
-    else if (dr.kind === 'arch') mark.push(`<g ${tf}><rect x="-9" y="-4" width="18" height="8" fill="#a8835a"/><path d="M-9-4v8M9-4v8" stroke="${INK}" stroke-width="2"/></g>`);
-    else mark.push(`<g ${tf}><rect x="-11" y="-3.5" width="22" height="7" fill="#8a5a2b" stroke="${INK}" stroke-width="1.3"/><circle cx="6" r="1.3" fill="${GOLD}"/></g>`);
+    const dk = dr.kind === 'boarded' || dr.kind === 'nailed' ? 'sealed' : DOORG[dr.kind] ? dr.kind : 'door';
+    LG.add(dk); mark.push(`<g ${tf}>${DOORG[dk]}</g>`);
   }
   // in-room stair glyphs (vertical exits to unseen places)
   const corner = {u: [1, -1], d: [1, 1], in: [-1, 1], out: [-1, 1]};
@@ -549,6 +558,7 @@ function render(atlas, st, opt) {
     if (!inView(s.a)) continue;
     const c = corner[s.dir] || [-1, -1], n = scount[s.a.id + s.dir] = (scount[s.a.id + s.dir] || 0) + 1;
     if (n > 1) continue;
+    LG.add('updown'); if (s.kind === 'grate' || s.kind === 'trap') LG.add(s.kind);
     const x = c[0] > 0 ? s.a.x1 - 13 : s.a.x0 + 13, y = c[1] > 0 ? s.a.y1 - 13 : s.a.y0 + 13;
     const lbl = s.dir === 'u' ? 'up' : s.dir === 'd' ? 'down' : s.dir;
     const steps = s.dir === 'u' ? 'M-6 5h12M-5 1h10M-4-3h8' : 'M-4 5h8M-5 1h10M-6-3h12';
@@ -559,9 +569,10 @@ function render(atlas, st, opt) {
   // vertical link labels
   for (const {l} of stairC) {
     if (!inView(l.a)) continue;
-    const p = l.a.anchor(l.da), v = p[2];
+    const p = l.a.anchor(l.da), v = p[2]; LG.add('updown');
     mark.push(`<text x="${r0(p[0] + v[0] * 22 + (v[0] ? 0 : 14))}" y="${r0(p[1] + v[1] * 22 + 4)}" class="${id('s')}">${l.vert === 'u' ? 'up' : 'down'}</text>`);
   }
+  if (triUsed) LG.add('exit');
   if (triUsed) defs.push(`<path id="${id('tri')}" d="M-6-7l11 7-11 7z" fill="${GOLD}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>`);
   W(join(mark));
 
@@ -577,6 +588,7 @@ function render(atlas, st, opt) {
       else it.push(`<text x="${r0(x0 + i * sp)}" y="${r0(y + 4)}" class="${id('s')}">+${(seen[k] || []).length - 4}</text>`);
     });
   }
+  if (qs.length) LG.add('q'); for (const c of ['foe', 'npc', 'beast']) if (usedIcons.has(c)) LG.add(c);
   for (const ic of usedIcons) defs.push(`<g id="${id('i' + ic)}">${ICON[ic]}</g>`);
   W(join(it));
   W(`</g>`); // end reveal mask
@@ -588,6 +600,7 @@ function render(atlas, st, opt) {
 
   // --- player marker
   if (hg) {
+    LG.add('you');
     if (blind.has(here)) W(`<g transform="translate(${r0(hg.cx)} ${r0(hg.cy - 14)})"><circle cx="-4" r="1.6" fill="#e8d24a"/><circle cx="4" r="1.6" fill="#e8d24a"/></g>`);
     else if (hg.fam !== 'open' && hg.fam !== 'water' && hg.fam !== 'air') W(`<path d="${hg.d}" fill="none" stroke="#f2c14e" stroke-width="3" opacity=".9"/>`);
     const py = hg.cy + (hg.h > 60 ? hg.h * .08 : 2);
@@ -618,7 +631,48 @@ function render(atlas, st, opt) {
   const ls = Math.min(1.3, Math.max(1, sc * .6)), fs = f1(12.5 * ls), fss = f1(10 * ls);
   const style = `<style>#${pre} text{font-family:"IM Fell English",Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;text-anchor:middle;paint-order:stroke;stroke-linejoin:round}#${pre} .${id('l')}{font-size:${fs}px;font-style:italic;font-weight:600;fill:${INK};stroke:${PARCH};stroke-width:3.2px}#${pre} .${id('s')}{font-size:${fss}px;font-weight:700;fill:#5a1f12;stroke:${PARCH};stroke-width:2.6px;letter-spacing:.5px}#${pre} .${id('q')}{font:700 ${r0(17 * Math.max(1, fs / 12.5))}px Georgia,serif;fill:#ffcf3f;stroke:${INK};stroke-width:3.4px}</style>`;
   const svg = `<svg ${opt.xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}id="${pre}" viewBox="${vx} ${vy} ${vw} ${vh}" width="100%" style="display:block;border-radius:10px">${style}<defs>${defs.join('')}</defs>${out.join('')}</svg>`;
-  return {svg, view: [vx, vy, vw, vh], sheet};
+  return {svg, view: [vx, vy, vw, vh], sheet, legend: LEG.map(e => e[0]).filter(k => LG.has(k))};
+}
+
+// ---------- legend ----------
+const LEG = [
+  ['you', 'you', `<circle r="7.5" fill="#c9952b" stroke="${INK}" stroke-width="1.6"/><circle r="3.6" fill="#fff1c2" stroke="${INK}" stroke-width=".8"/>`],
+  ['exit', 'exit', `<path d="M-5-6l10 6-10 6z" fill="${GOLD}" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/>`],
+  ['updown', 'up / down', `<rect x="-7" y="-7" width="14" height="14" rx="1" fill="#a39b8b" stroke="${INK}" stroke-width="1.2"/><path d="M-5 4h10M-4 0.5h8M-3-3h6" stroke="${INK}" stroke-width="1.4"/>`],
+  ['door', 'door', `<g transform="scale(.8)">${DOORG.door}</g>`],
+  ['window', 'window', `<g transform="scale(.8)">${DOORG.window}</g>`],
+  ['trap', 'trap door', `<g transform="scale(.75)">${DOORG.trap}</g>`],
+  ['grate', 'grating', `<g transform="scale(.8)">${DOORG.grate}</g>`],
+  ['sealed', 'sealed door', `<g transform="scale(.8)">${DOORG.sealed}</g>`],
+  ['arch', 'doorway', `<g transform="scale(.8)">${DOORG.arch}</g>`],
+  ['oneway', 'one way', `<path d="M-3-6l6 6-6 6" fill="none" stroke="#9b2c1f" stroke-width="2.4" stroke-linecap="round"/>`],
+  ['route', 'long passage', `<path d="M-9 0h18" stroke="#8a744c" stroke-width="2.2" stroke-dasharray="1 5" stroke-linecap="round"/>`],
+  ['dark', 'dark room', `<ellipse rx="9" ry="6.5" fill="#0b0907" opacity=".85"/>`],
+  ['q', 'not examined', `<text y="6" style="font:700 17px Georgia,serif;fill:#ffcf3f;stroke:${INK};stroke-width:3px;paint-order:stroke;text-anchor:middle">?</text>`],
+  ['foe', 'foe', `<g transform="scale(.9)">${ICON.foe}</g>`],
+  ['npc', 'person', `<g transform="scale(.9)">${ICON.npc}</g>`],
+  ['beast', 'creature', `<g transform="scale(.9)">${ICON.beast}</g>`]
+];
+// keys -> {svg, h}: parchment strip listing only the marker types on the map
+function renderLegend(keys, opt) {
+  opt = opt || {};
+  const ks = new Set(keys || []), ent = LEG.filter(e => ks.has(e[0]));
+  if (!ent.length) return {svg: '', h: 0};
+  const pre = opt.idp || ('zl' + (hash(ent.map(e => e[0]).join()) % 1296).toString(36)), id = n => pre + n, W = 400, RH = 22, out = [];
+  let x = 14, row = 0;
+  for (const [, label, g] of ent) {
+    const w = 22 + label.length * 6.2 + 14;
+    if (x + w > W - 10 && x > 14) { row++; x = 14; }
+    const cy = 16 + row * RH;
+    out.push(`<g transform="translate(${r0(x + 9)} ${cy})">${g}</g><text x="${r0(x + 22)}" y="${cy + 4}" class="${id('t')}">${label}</text>`);
+    x += w;
+  }
+  const H = 16 + row * RH + 14;
+  const style = `<style>#${pre} .${id('t')}{font-family:"IM Fell English",Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;font-size:12.5px;font-style:italic;fill:${INK}}</style>`;
+  const defs = `<filter color-interpolation-filters="sRGB" id="${id('p')}" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".006" numOctaves="5" seed="11"/><feColorMatrix values=".55 0 0 0 .47 .53 0 0 0 .4 .46 0 0 0 .27 0 0 0 0 1"/></filter>`;
+  const svg = `<svg ${opt.xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}id="${pre}" viewBox="0 0 ${W} ${H}" width="100%" style="display:block;border-radius:8px;margin-top:6px">${style}<defs>${defs}</defs>` +
+    `<rect width="${W}" height="${H}" rx="8" fill="${PARCH}" filter="url(#${id('p')})"/><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="8" fill="none" stroke="${INK}" stroke-width="2"/>${out.join('')}</svg>`;
+  return {svg, h: H};
 }
 
 // ---------- inventory panel ----------
@@ -687,6 +741,6 @@ function renderInv(d, opt) {
   return {svg, h: H};
 }
 
-const api = {render, renderInv, T, ICON, iconFor, geom, C};
+const api = {render, renderInv, renderLegend, T, ICON, iconFor, geom, C};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ZMAP = api;
 })(typeof window !== 'undefined' ? window : this);
