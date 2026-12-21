@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zork save</title>
+<meta name="claude:search" content="A save file for a Zork text adventure playthrough. Shows a hand-inked parchment map of every explored room that you can pinch, pan and zoom, plus score, moves, what you carry, fractures and a journal of the journey. Looks like an old dungeon map revealed from darkness.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#12100d;--fg:#ece0c6;--mut:#a8977b;--card:#1c1813;--line:#3a3127;--par:#e6d6b0;--ink:#2b2118;--gold:#e0b04a;--warn:#e07a5f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;-webkit-text-size-adjust:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:clip}
+main{max-width:820px;margin:0 auto;padding:14px 14px 0}
+h1{font:36px/1.05 "IM Fell English",Palatino,Georgia,serif;margin:2px 0 4px}
+.sub{color:var(--mut);font-size:15px;font-style:italic}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 8px}
+.tabs:empty{display:none}
+.tabs button{font:inherit;font-size:14px;min-height:36px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:4px 14px}
+.tabs button.on{background:var(--par);border-color:var(--par);color:var(--ink)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#map{position:relative;height:min(64vh,640px);background:#050403;border-radius:14px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;margin-top:8px}
+#map svg{position:absolute;left:0;top:0;transform-origin:0 0}
+.ctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:8px}
+.ctl button,.zl button{border:1px solid #5a4a33;background:rgba(24,19,14,.85);color:var(--par);font:20px/1 Georgia,serif;border-radius:12px}
+.ctl button{width:44px;height:44px}
+.zl{position:absolute;left:10px;bottom:10px;display:flex;gap:8px}
+.zl button{font-size:14px;padding:0 12px;height:40px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin:12px 2px;font-size:15px;color:var(--mut)}
+.stats b{color:var(--gold);font-size:20px;font-weight:600}
+.banner{margin:8px 0 0;padding:10px 12px;border-radius:12px;border:1px dashed var(--warn);color:var(--warn);font-size:14px;font-style:italic}
+section{border-top:1px solid var(--line);padding:12px 2px}
+section h2{font:22px/1.1 "IM Fell English",Palatino,Georgia,serif;margin:0 0 8px;color:var(--par)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--par);color:var(--ink);border-radius:8px;padding:3px 10px;font-size:15px}
+.ach{padding:8px 0;border-top:1px solid var(--line)}.ach:first-child{border-top:0}
+.ach b{display:block;font-weight:600}.ach span{color:var(--mut);font-size:14px}
+ol{margin:0;padding:0;list-style:none;max-height:360px;overflow:auto}
+li{padding:6px 0;border-top:1px solid var(--line);font-size:15px}li:first-child{border-top:0}
+li .m{color:var(--mut);font-size:13px;margin-right:8px}
+.empty{color:var(--mut);font-size:14px;font-style:italic}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:16px 0 28px}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Zork</h1>
+  <div class="sub" id="where"></div>
+  <div class="tabs" id="games"></div>
+  <div id="branch"></div>
+  <div class="tabs" id="sheets"></div>
+  <div id="map"><div class="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="me" aria-label="Center on player">&#9673;</button></div>
+    <div class="zl"><button data-z="near">Near</button><button data-z="all">Whole map</button></div></div>
+  <div class="stats" id="stats"></div>
+  <section><h2>Carrying</h2><div class="chips" id="inv"></div></section>
+  <section><h2>Fractures</h2><div id="ach"></div></section>
+  <section><h2>Journal</h2><ol id="log"></ol></section>
+  <footer id="foot"></footer>
+</main>
+<script>/*ZMAP*/</script>
+<script>
+(function(){
+'use strict';
+var D = "__STATE__";
+var S = D.state, Z = window.ZMAP, gk = S.game, sheet = null;
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+var map = $('map'), svg = null, vb = null, tx = 0, ty = 0, sc = 1, base = 1;
+
+function apply(){ if (svg) svg.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')'; }
+function crisp(){ if (!svg) return; svg.style.willChange = 'auto'; }
+function focus(x, y, units){ // centre map units (x,y) with `units` visible across the width
+  var W = map.clientWidth, H = map.clientHeight;
+  sc = Math.max(.15, Math.min(6, W / units / base));
+  tx = W / 2 - (x - vb[0]) * base * sc; ty = H / 2 - (y - vb[1]) * base * sc; apply();
+}
+function fitAll(){ var W = map.clientWidth, H = map.clientHeight; sc = Math.min(W / (vb[2] * base), H / (vb[3] * base)); tx = (W - vb[2] * base * sc) / 2; ty = (H - vb[3] * base * sc) / 2; apply(); }
+var me = null;
+function draw(){
+  var A = D.atlas[gk], G = S.games[gk], here = A.rooms[G.here];
+  var sheets = {}; G.visited.forEach(function(r){ if (A.rooms[r]) sheets[A.rooms[r].s] = 1; });
+  if (!sheet || !sheets[sheet]) sheet = here.s;
+  var r = Z.render(A, G, {zoom: 'world', sheet: sheet, idp: 'm' + gk + sheet.slice(0, 2), aspect: 9, minW: 400});
+  map.querySelectorAll('svg').forEach(function(n){ n.remove(); });
+  map.insertAdjacentHTML('afterbegin', r.svg);
+  svg = map.querySelector('svg'); vb = r.view; base = 1;
+  svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]); svg.style.width = vb[2] + 'px'; svg.style.height = vb[3] + 'px'; svg.style.borderRadius = '0';
+  me = null;
+  if (here.s === sheet) { var g = Z.geom(G.here, here); me = [g.cx, g.cy]; focus(g.cx, g.cy, 420); } else fitAll();
+  // sheet tabs
+  var names = A.sheets || {}, keys = Object.keys(sheets);
+  $('sheets').innerHTML = keys.length > 1 ? keys.map(function(k){ return '<button data-s="' + k + '" class="' + (k === sheet ? 'on' : '') + '">' + esc(names[k] || k) + '</button>'; }).join('') : '';
+}
+function info(){
+  var A = D.atlas[gk], G = S.games[gk];
+  $('title').textContent = A.title;
+  $('where').textContent = (A.rooms[G.here] || {}).n || '';
+  var gs = Object.keys(S.games);
+  $('games').innerHTML = gs.length > 1 ? gs.map(function(k){ return '<button data-g="' + k + '" class="' + (k === gk ? 'on' : '') + '">' + esc(D.atlas[k].title) + '</button>'; }).join('') : '';
+  $('branch').innerHTML = S.branch && S.branch.game === gk ? '<div class="banner">A fracture is unfolding: ' + esc(S.branch.title) + '. The world will set things right.</div>' : '';
+  $('stats').innerHTML = '<span>Score <b>' + G.score + '</b> / ' + A.max + '</span><span>Moves <b>' + G.moves + '</b></span><span>Rooms <b>' + G.visited.length + '</b></span>';
+  $('inv').innerHTML = G.inv.length ? G.inv.map(function(i){ return '<span class="chip">' + esc(i) + '</span>'; }).join('') : '<span class="empty">Empty-handed</span>';
+  var ach = S.achievements.filter(function(a){ return a.game === gk; });
+  $('ach').innerHTML = ach.length ? ach.map(function(a){ return '<div class="ach"><b>' + esc(a.title) + '</b><span>' + esc(a.desc) + ' · move ' + a.move + '</span></div>'; }).join('') : '<span class="empty">None yet</span>';
+  var log = (G.log || []).slice().reverse();
+  $('log').innerHTML = log.length ? log.map(function(l){ var rn = (D.atlas[gk].rooms[l.r] || {}).n || ''; return '<li><span class="m">' + l.m + (rn ? ' · ' + esc(rn) : '') + '</span>' + esc(l.t) + '</li>'; }).join('') : '<li class="empty">Nothing written yet</li>';
+  $('foot').textContent = 'Saved ' + new Date(D.saved).toLocaleString();
+}
+// gestures: drag, pinch, wheel, double tap
+var pts = {}, last = null, pinch = null, down = null, lastTap = null;
+map.addEventListener('pointerdown', function(e){ if (e.target.closest('button')) return; try { map.setPointerCapture(e.pointerId); } catch (x) {}
+  pts[e.pointerId] = [e.clientX, e.clientY]; if (svg) svg.style.willChange = 'transform';
+  var ids = Object.keys(pts);
+  if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]]; down = null; pinch = {d: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), sc: sc, tx: tx, ty: ty, cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2}; }
+  else { last = [e.clientX, e.clientY]; down = {x: e.clientX, y: e.clientY, t: Date.now()}; } });
+map.addEventListener('pointermove', function(e){ if (!pts[e.pointerId]) return; pts[e.pointerId] = [e.clientX, e.clientY]; var ids = Object.keys(pts);
+  if (ids.length === 2 && pinch) { var a = pts[ids[0]], b = pts[ids[1]], r = map.getBoundingClientRect(), k = Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d;
+    var ns = Math.max(.15, Math.min(6, pinch.sc * k)), cx = pinch.cx - r.left, cy = pinch.cy - r.top, mx = (a[0] + b[0]) / 2 - r.left, my = (a[1] + b[1]) / 2 - r.top;
+    tx = mx - (cx - pinch.tx) * ns / pinch.sc; ty = my - (cy - pinch.ty) * ns / pinch.sc; sc = ns; apply(); }
+  else if (last) { tx += e.clientX - last[0]; ty += e.clientY - last[1]; last = [e.clientX, e.clientY]; apply(); } });
+function up(e){
+  if (down && Object.keys(pts).length === 1 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10 && Date.now() - down.t < 260) {
+    var now = Date.now();
+    if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { zoomAt(e.clientX, e.clientY, 1.8); lastTap = null; }
+    else lastTap = {x: e.clientX, y: e.clientY, t: now};
+  }
+  delete pts[e.pointerId]; if (Object.keys(pts).length < 2) pinch = null; if (!Object.keys(pts).length) { last = null; down = null; crisp(); } }
+map.addEventListener('pointerup', up); map.addEventListener('pointercancel', up);
+function zoomAt(cx, cy, k){ var r = map.getBoundingClientRect(), x = cx - r.left, y = cy - r.top, ns = Math.max(.15, Math.min(6, sc * k)); tx = x - (x - tx) * ns / sc; ty = y - (y - ty) * ns / sc; sc = ns; apply(); }
+map.addEventListener('wheel', function(e){ e.preventDefault(); var r = map.getBoundingClientRect(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.15 : 1 / 1.15); }, {passive: false});
+$('zin').onclick = function(){ var r = map.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1.4); };
+$('zout').onclick = function(){ var r = map.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1 / 1.4); };
+$('me').onclick = function(){ if (me) focus(me[0], me[1], 420); else fitAll(); };
+map.querySelector('.zl').addEventListener('click', function(e){ var z = e.target.dataset.z; if (z === 'all') fitAll(); if (z === "near") { if (me) focus(me[0], me[1], 420); else fitAll(); } });
+$('sheets').addEventListener('click', function(e){ var s = e.target.dataset.s; if (s) { sheet = s; draw(); } });
+$('games').addEventListener('click', function(e){ var g = e.target.dataset.g; if (g) { gk = g; sheet = null; info(); draw(); } });
+window.addEventListener('resize', function(){ if (me) focus(me[0], me[1], 520); else fitAll(); });
+var hot = window.claude && window.claude.hot;
+function boot(d){ d = d || {}; if (d.gk && S.games[d.gk]) gk = d.gk; if (d.sheet) sheet = d.sheet; info(); draw(); if (d.units && me) focus(me[0], me[1], d.units); }
+if (hot && hot.snapshot) hot.snapshot(function(){ return {gk: gk, sheet: sheet, units: map.clientWidth / (sc * base)}; });
+if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+#!/usr/bin/env node
+/* zork.js - state keeper + renderer CLI. Usage: node zork.js <command> [args]  (see README.md) */
+'use strict';
+const fs = require('fs'), path = require('path');
+const DIR = __dirname, Z = require(path.join(DIR, 'zmap.js'));
+const ATLAS = JSON.parse(fs.readFileSync(process.env.ZORK_ATLAS || path.join(DIR, 'atlas.json'), 'utf8'));
+const SF = process.env.ZORK_STATE || path.join(DIR, 'state.json');
+const SAVE = process.env.ZORK_SAVE || path.join(DIR, 'save.html');
+const DIRS = {north:'n',south:'s',east:'e',west:'w',northeast:'ne',northwest:'nw',southeast:'se',southwest:'sw',up:'u',down:'d',u:'u',d:'d',n:'n',s:'s',e:'e',w:'w',ne:'ne',nw:'nw',se:'se',sw:'sw',in:'in',out:'out',enter:'in',exit:'out',land:'land'};
+
+const die = m => { console.error('error: ' + m); process.exit(1); };
+const load = () => fs.existsSync(SF) ? JSON.parse(fs.readFileSync(SF, 'utf8')) : null;
+const save = st => { fs.writeFileSync(SF, JSON.stringify(st, null, 1)); };
+const blank = (g) => ({here: ATLAS[g].start, visited: [ATLAS[g].start], blind: [], seen: {}, found: [], trav: [], inv: [], score: 0, moves: 0, log: []});
+const cur = st => st.games[st.game];
+const atlas = st => ATLAS[st.game];
+const canon = (st, id) => { const a = atlas(st); id = String(id).toUpperCase(); id = (a.alias || {})[id] || id; if (!a.rooms[id]) die('unknown room ' + id + ' (try: node zork.js rooms <text>)'); return id; };
+const uniq = a => [...new Set(a)];
+const OPP = {n:'s',s:'n',e:'w',w:'e',ne:'sw',sw:'ne',nw:'se',se:'nw',u:'d',d:'u',in:'out',out:'in'};
+
+// spoiler-safe atlas: visited rooms only; unvisited targets become "?"
+function viewAtlas(gk, gs) {
+  const a = ATLAS[gk], vis = new Set(gs.visited), found = new Set(gs.found), rooms = {};
+  for (const id of vis) {
+    const r = a.rooms[id]; if (!r) continue;
+    const o = Object.assign({}, r), x = {};
+    for (const [d, v] of Object.entries(r.x || {})) {
+      const [to, k = ''] = v.split('|');
+      if (k.endsWith('!') && !found.has(id + ':' + d)) continue;
+      let side = '';
+      if (!vis.has(to) && !/^(n|s|e|w|ne|nw|se|sw|u|d)$/.test(d) && a.rooms[to] && a.rooms[to].s === r.s) {
+        const ga = Z.geom(id, r), gb = Z.geom(to, a.rooms[to]); const ang = Math.atan2(gb.cy - ga.cy, gb.cx - ga.cx);
+        side = ['e','se','s','sw','w','nw','n','ne'][((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
+      }
+      x[d] = (vis.has(to) ? to : '?') + (k || side ? '|' + k : '') + (side ? '|' + side : '');
+    }
+    o.x = x; rooms[id] = o;
+  }
+  const structs = {};
+  for (const [k, s] of Object.entries(a.structs || {})) if (s.show.some(r => vis.has(r))) structs[k] = s;
+  return {game: gk, title: a.title, max: a.max, sheets: a.sheets, rooms, structs};
+}
+function stats(st) {
+  const g = cur(st), a = atlas(st);
+  const inv = g.inv.length ? g.inv.join(', ') : 'nothing';
+  return `Score ${g.score}/${a.max} · Moves ${g.moves} · ${inv}`;
+}
+// CDN loader is used when cdn.json matches the local zmap.js + atlas.json; otherwise inline SVG
+function cdn() {
+  const f = path.join(DIR, 'cdn.json');
+  if (opts.inline || process.env.ZORK_ATLAS || !fs.existsSync(f)) return null;
+  const c = JSON.parse(fs.readFileSync(f, 'utf8'));
+  const h = require('crypto').createHash('sha1').update(fs.readFileSync(path.join(DIR, 'zmap.js'))).update(fs.readFileSync(path.join(DIR, 'atlas.json'))).digest('hex').slice(0, 12);
+  if (h !== c.src) { console.error(`note: local renderer (${h}) differs from pinned CDN build (${c.src}); using inline SVG`); return null; }
+  return c.url;
+}
+function encode(st, zoom, sheet) {     // compact state for dist/zw.js (2-char base36 room indexes)
+  const g = cur(st), a = atlas(st), keys = Object.keys(a.rooms), ix = {};
+  keys.forEach((k, i) => ix[k] = i.toString(36).padStart(2, '0'));
+  const rd = x => { const [r, d] = x.split(':'); return ix[r] + d; };
+  const o = {g: st.game, h: ix[g.here], v: g.visited.map(r => ix[r]).join('')};
+  if (g.blind.length) o.b = g.blind.map(r => ix[r]).join('');
+  if (g.found.length) o.f = g.found.map(rd);
+  const t = uniq(g.trav.map(x => x.split('>')[0]).filter(x => a.rooms[x.split(':')[0]].mz)); if (t.length) o.t = t.map(rd);
+  const s = Object.entries(g.seen).filter(([, v]) => v.length); if (s.length) o.s = Object.fromEntries(s.map(([r, v]) => [ix[r], v.join('|')]));
+  if (zoom && zoom !== 'player') o.z = zoom;
+  if (sheet) o.sh = sheet;
+  return o;
+}
+function widget(st, zoom, sheet) {
+  const g = cur(st), url = cdn();
+  const r = Z.render(atlas(st), g, {zoom: zoom || 'player', sheet});
+  const br = st.branch ? ' · <span style="color:var(--text-warning)">fracture</span>' : '';
+  const foot = `<div style="font:12px/1.4 Georgia,serif;color:var(--text-secondary);text-align:center;margin-top:6px">${esc(stats(st)).replace(/·/g, '&#183;')}${br}</div>`;
+  if (!url) return `<div style="max-width:440px;margin:0 auto">${r.svg}${foot}</div>`;
+  const id = 'z' + Math.random().toString(36).slice(2, 6);
+  return `<div style="max-width:440px;margin:0 auto"><div id="${id}" style="aspect-ratio:${r.view[2]}/${r.view[3]};color:var(--text-secondary)"></div>${foot}</div>` +
+    `<script>import("${url}").then(m=>m.default("${id}",${JSON.stringify(encode(st, zoom, sheet)).replace(/</g, '\\u003c')})).catch(()=>{document.getElementById("${id}").textContent="Map could not load"})</script>`;
+}
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function writeSave(st) {
+  const tpl = fs.readFileSync(path.join(DIR, 'save_template.html'), 'utf8');
+  const games = {};
+  for (const gk of Object.keys(st.games)) games[gk] = viewAtlas(gk, st.games[gk]);
+  const data = JSON.stringify({state: st, atlas: games, saved: new Date().toISOString()}).replace(/</g, '\\u003c');
+  const js = fs.readFileSync(path.join(DIR, 'zmap.js'), 'utf8');
+  const html = tpl.replace('/*ZMAP*/', () => js).replace('"__STATE__"', () => data);
+  fs.writeFileSync(SAVE, html);
+  return SAVE;
+}
+
+// ---------------------------------------------------------------- commands
+const [cmd, ...args] = process.argv.slice(2);
+const opts = {}; const pos = [];
+for (let i = 0; i < args.length; i++) { if (args[i].startsWith('--')) opts[args[i].slice(2)] = args[i + 1] && !args[i + 1].startsWith('--') ? args[++i] : true; else pos.push(args[i]); }
+let st = load();
+const need = () => { if (!st) die('no state yet: node zork.js new 1'); return st; };
+const touch = () => { const g = cur(st); if (opts.moves) g.moves = +opts.moves; if (opts.score) g.score = +opts.score; };
+
+switch (cmd) {
+  case 'new': {           // new <game>  (keeps other games, achievements)
+    const gk = String(pos[0] || '1'); if (!ATLAS[gk]) die('game must be 1, 2 or 3');
+    if (!st || opts.reset) st = {v: 1, game: gk, games: {}, achievements: [], branch: null};
+    st.game = gk; st.games[gk] = blank(gk); touch(); save(st); console.log('new game', gk, 'at', st.games[gk].here); break;
+  }
+  case 'game': need(); if (!st.games[pos[0]]) die('no such game in save'); st.game = pos[0]; save(st); break;
+  case 'go': {            // go <dir> [ROOM]   ROOM needed when the exit is special
+    need(); const g = cur(st), a = atlas(st), dir = DIRS[String(pos[0]).toLowerCase()] || die('bad direction ' + pos[0]);
+    let to = pos[1] ? canon(st, pos[1]) : null;
+    const ex = (a.rooms[g.here].x || {})[dir];
+    if (!to) { if (!ex) die(`no mapped exit ${dir} from ${g.here}; pass the room: go ${dir} ROOM`); to = ex.split('|')[0]; }
+    g.trav = uniq([...g.trav, `${g.here}:${dir}>${to}`]);
+    if (ex && ex.split('|')[1] && ex.split('|')[1].endsWith('!')) g.found = uniq([...g.found, `${g.here}:${dir}`]);
+    g.here = to; g.visited = uniq([...g.visited, to]);
+    if (opts.dark) g.blind = uniq([...g.blind, to]); else if (!opts.keepdark) g.blind = g.blind.filter(r => r !== to);
+    touch(); save(st); console.log(g.here, '-', a.rooms[g.here].n); break;
+  }
+  case 'at': { need(); const g = cur(st); g.here = canon(st, pos[0]); g.visited = uniq([...g.visited, g.here]); if (opts.dark) g.blind = uniq([...g.blind, g.here]); touch(); save(st); break; }
+  case 'dark': { need(); const g = cur(st); g.blind = uniq([...g.blind, g.here]); save(st); break; }        // here seen only in darkness
+  case 'lit': { need(); const g = cur(st); g.blind = g.blind.filter(r => r !== g.here); save(st); break; }    // here now seen with light
+  case 'see': { need(); const g = cur(st); const room = pos.length > 1 && atlas(st).rooms[String(pos[0]).toUpperCase()] ? canon(st, pos.shift()) : g.here; g.seen[room] = uniq([...(g.seen[room] || []), ...pos]); save(st); break; }
+  case 'unsee': { need(); const g = cur(st); const room = pos.length > 1 && atlas(st).rooms[String(pos[0]).toUpperCase()] ? canon(st, pos.shift()) : g.here; g.seen[room] = (g.seen[room] || []).filter(i => !pos.includes(i)); if (!g.seen[room].length) delete g.seen[room]; save(st); break; }
+  case 'take': { need(); const g = cur(st); for (const it of pos) { for (const r in g.seen) { g.seen[r] = g.seen[r].filter(i => i !== it); if (!g.seen[r].length) delete g.seen[r]; } g.inv = uniq([...g.inv, it]); } touch(); save(st); break; }
+  case 'drop': { need(); const g = cur(st); for (const it of pos) { g.inv = g.inv.filter(i => i !== it); g.seen[g.here] = uniq([...(g.seen[g.here] || []), it]); } touch(); save(st); break; }
+  case 'lose': { need(); const g = cur(st); g.inv = g.inv.filter(i => !pos.includes(i)); touch(); save(st); break; } // item gone (eaten, stolen...)
+  case 'found': {         // found <dir> | found ROOM:dir  - reveal a secret exit (and its way back)
+    need(); const g = cur(st), a = atlas(st);
+    for (const p of pos) {
+      let [room, dir] = p.includes(':') ? p.split(':') : [g.here, p];
+      room = canon(st, room); dir = DIRS[dir.toLowerCase()] || dir;
+      g.found = uniq([...g.found, `${room}:${dir}`]);
+      const ex = (a.rooms[room].x || {})[dir];
+      if (ex) { const to = ex.split('|')[0], back = a.rooms[to] && Object.entries(a.rooms[to].x || {}).find(([, v]) => v.split('|')[0] === room); if (back) g.found = uniq([...g.found, `${to}:${back[0]}`]); }
+    }
+    save(st); break;
+  }
+  case 'score': need(); cur(st).score = +pos[0]; save(st); break;
+  case 'moves': need(); cur(st).moves = +pos[0]; save(st); break;
+  case 'log': { need(); const g = cur(st); g.log.push({m: g.moves, r: g.here, t: pos.join(' ')}); touch(); save(st); break; }
+  case 'ach': { need(); const g = cur(st); st.achievements.push({title: pos[0], desc: pos[1] || '', move: g.moves, game: st.game}); save(st); break; }
+  case 'branch': {        // branch start "Title"  |  branch rewind "what happened"
+    need();
+    if (pos[0] === 'start') { if (st.branch) die('branch already active'); st.branch = {game: st.game, title: pos[1] || 'Fracture', saved: JSON.parse(JSON.stringify(cur(st)))}; }
+    else if (pos[0] === 'rewind') {
+      if (!st.branch) die('no active branch');
+      const b = st.branch, moves = cur(st).moves;
+      st.games[b.game] = b.saved; st.game = b.game;
+      st.achievements.push({title: b.title, desc: pos[1] || '', move: b.saved.moves, game: b.game, fracture: true, branchMoves: moves - b.saved.moves});
+      st.branch = null;
+    } else die('branch start|rewind');
+    save(st); break;
+  }
+  case 'widget': { need(); process.stdout.write(widget(st, pos[0], opts.sheet)); break; }
+  case 'svg': { need(); process.stdout.write(Z.render(atlas(st), cur(st), {zoom: pos[0] || 'player', sheet: opts.sheet}).svg); break; }
+  case 'save': { need(); console.log(writeSave(st)); break; }
+  case 'rooms': {         // rooms [text]  - find room ids
+    const gk = opts.game || (st && st.game) || '1', q = (pos.join(' ') || '').toLowerCase();
+    for (const [id, r] of Object.entries(ATLAS[gk].rooms)) if (!q || id.toLowerCase().includes(q) || r.n.toLowerCase().includes(q)) console.log(id.padEnd(22), r.n, r.dk ? '(dark)' : '');
+    break;
+  }
+  case 'show': {          // compact status + mapped exits from here (coordinator only: shows targets)
+    need(); const g = cur(st), r = atlas(st).rooms[g.here];
+    console.log(`${st.game}:${g.here} "${r.n}"${r.dk ? ' dark' : ''} | ${stats(st)}${st.branch ? ' | BRANCH ' + st.branch.title : ''}`);
+    console.log('exits:', Object.entries(r.x || {}).map(([d, v]) => `${d}>${v}`).join('  '));
+    if (g.seen[g.here]) console.log('seen here:', g.seen[g.here].join(', '));
+    break;
+  }
+  default:
+    console.log(fs.readFileSync(path.join(DIR, 'README.md'), 'utf8').split('## Commands')[1] || 'see README.md');
+}

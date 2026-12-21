@@ -1,0 +1,82 @@
+# Zork map renderer
+
+Procedural ink-on-parchment maps for Zork I, II and III. Node 18+, no dependencies.
+
+| File | What |
+|---|---|
+| `zork.js` | CLI: keeps `state.json`, prints widgets, writes `save.html` |
+| `zmap.js` | Renderer (Node + browser). `render(atlas, gameState, {zoom, sheet})` → `{svg, view, sheet}` |
+| `atlas.json` | Room graph and layout for all 3 games (262 rooms) |
+| `save_template.html` | Save page template (zoom/pan map, inventory, fractures, journal) |
+| `dist/zw.js` | Browser bundle (renderer + atlas) served by jsDelivr |
+| `cdn.json` | Pinned bundle URL + source hash (not in git) |
+| `samples/` | Fictional demo renders + Zork I start render |
+| `tools/` | `build_cdn.js` (bundle), atlas rebuild: `parse_zil.py` → `zil_rooms.json` → `build_atlas.py` |
+
+## Turn flow (coordinator)
+
+1. Update state with the commands below. Room ids: `node zork.js rooms <text>`.
+2. If the map or inventory changed: `node zork.js widget` and paste the output as `widget_code` into `show_widget`.
+3. `node zork.js save`, then publish `save.html` with `publish_files` (private artifact). Republish to the same slug with `base_version` each turn; version history = save slots. Publish from this folder's path; `publish_files` refuses `/tmp`.
+
+`state.json` and `save.html` live next to `zork.js`, so this folder is the mirror.
+
+## Commands
+
+```
+new <1|2|3> [--reset]        start a game (keeps other games unless --reset)
+game <1|2|3>                 switch active game
+go <dir> [ROOM] [--dark]     move; ROOM for special exits; --dark = entered without light
+at ROOM [--dark]             teleport (carousel, magnet room, prayer, etc.)
+dark | lit                   current room seen only in darkness / now lit
+see [ROOM] item...           items/creatures the player has seen (icons appear)
+unsee [ROOM] item...         remove from room
+take | drop | lose item...   inventory (lose = eaten, stolen, destroyed)
+found <dir|ROOM:dir>         reveal a secret exit (and its way back)
+score N | moves N            set; also --score N --moves N on any command
+log "text"                   journal entry
+ach "Title" "desc"           achievement
+branch start "Title"         begin a fracture (copy of current game)
+branch rewind "what happened" discard the fracture, restore, record it as an achievement
+widget [player|region|world] [--sheet S] [--inline]   chat widget (CDN loader or inline SVG + stats line)
+svg [zoom] [--sheet S]       bare SVG
+save                         write save.html
+show                         coordinator view: room, exits WITH targets, seen items
+rooms [text] [--game G]      search room ids
+```
+
+Env overrides: `ZORK_STATE`, `ZORK_SAVE`, `ZORK_ATLAS`.
+
+## Rules the renderer enforces
+
+- Only visited rooms are drawn; everything else is black fog.
+- Exits: gold triangles. Up/down labeled. Doors, windows, grates, trap doors drawn as glyphs. Boarded/nailed doors shown with no marker.
+- Secret exits (`|kind!` in atlas) hidden until `found` (`go` through one marks it found).
+- Maze rooms show only exits the player has tried.
+- Dark rooms entered with `--dark` show as "Darkness" with no detail.
+- One-way passages: red chevrons. Long links: dotted route.
+- The white house is one structure; rooms inside appear as entered.
+
+## Fractures
+
+`branch start` snapshots the current game. Play on normally. `branch rewind` restores the snapshot: inventory, rooms and journal from the branch vanish. Only the achievement remains. Widget stats show "fracture" while a branch is active.
+
+## CDN mode
+
+`widget` prints a ~0.6 KB loader (compact state + import of `dist/zw.js` from jsDelivr, pinned to a commit) when `cdn.json` matches the local `zmap.js` + `atlas.json`. Otherwise it prints the full inline SVG (2-7k tokens) and says why on stderr. `--inline` forces the full SVG.
+
+After changing `zmap.js` or `atlas.json`:
+1. `node tools/build_cdn.js` (prints the source hash)
+2. commit + push to the repo
+3. `cdn.json`: `{"url":"https://cdn.jsdelivr.net/gh/<owner>/zork-map@<commit sha>/dist/zw.js","src":"<hash>"}`
+
+Never pin to a branch: jsDelivr caches branches for days.
+
+## Limits
+
+- Royal Puzzle interior and mirror-box position are not modeled.
+- Random exits (carousel, magnet room) need `at ROOM`.
+
+## Credits
+
+All art is procedural SVG; no third-party assets. Room data derived from Infocom source at github.com/historicalsource/zork1, zork2, zork3 (MIT License, Copyright (c) 2025 Microsoft; see `tools/LICENSE-zork.txt`).

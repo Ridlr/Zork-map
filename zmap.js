@@ -1,0 +1,625 @@
+/* zmap.js - Zork map renderer. Pure function: render(atlas, state, opts) -> SVG string. Runs in Node and browsers. */
+(function (root) {
+'use strict';
+const C = 100;                       // grid cell in map units
+const INK = '#2b2118', GOLD = '#d9a536', PARCH = '#e6d6b0';
+const DV = {n:[0,-1],s:[0,1],e:[1,0],w:[-1,0],ne:[.7071,-.7071],nw:[-.7071,-.7071],se:[.7071,.7071],sw:[-.7071,.7071]};
+const OPP = {n:'s',s:'n',e:'w',w:'e',ne:'sw',sw:'ne',nw:'se',se:'nw',u:'d',d:'u',in:'out',out:'in'};
+const ORDER = ['n','s','e','w','ne','nw','se','sw','u','d','in','out','land'];
+
+// ---------- terrain styles ----------
+// fam: dun (walled), open (outdoor ground), water, air, house (interior of a structure)
+// fl: floor pattern key, wl: wall pattern key, sh: default shape
+const T = {
+  stone:  {fam:'dun', fl:'flag',   wl:'stone',  sh:'rect'},
+  hall:   {fam:'dun', fl:'flag',   wl:'stone',  sh:'rect'},
+  cave:   {fam:'dun', fl:'stip',   wl:'rock',   sh:'cave'},
+  maze:   {fam:'dun', fl:'stip',   wl:'rock',   sh:'cave', small:1},
+  mine:   {fam:'dun', fl:'dirt',   wl:'rock',   sh:'cave', deco:'timber'},
+  coal:   {fam:'dun', fl:'coal',   wl:'rock',   sh:'cave'},
+  temple: {fam:'dun', fl:'marble', wl:'marblew',sh:'rect', deco:'columns'},
+  vault:  {fam:'dun', fl:'marble', wl:'marblew',sh:'rect'},
+  dam:    {fam:'dun', fl:'conc',   wl:'concw',  sh:'rect', deco:'bolts'},
+  lava:   {fam:'dun', fl:'basalt', wl:'basaltw',sh:'cave', deco:'lava'},
+  ice:    {fam:'dun', fl:'ice',    wl:'icew',   sh:'cave', deco:'cracks'},
+  magic:  {fam:'dun', fl:'arcane', wl:'stone',  sh:'oct',  deco:'runes'},
+  puzzle: {fam:'dun', fl:'sand',   wl:'sandw',  sh:'rect'},
+  crystal:{fam:'dun', fl:'stip',   wl:'rock',   sh:'cave', deco:'crystals'},
+  mist:   {fam:'dun', fl:'flag',   wl:'stone',  sh:'round', deco:'mist'},
+  wood:   {fam:'dun', fl:'plank',  wl:'woodw',  sh:'rect'},
+  forest: {fam:'open', fl:'grass', deco:'trees'},
+  clearing:{fam:'open', fl:'grass', deco:'trees', clear:40},
+  shore:  {fam:'dun', fl:'sandy',  wl:'rock',   sh:'cave'},
+  grass:  {fam:'open', fl:'grass', deco:'tufts'},
+  garden: {fam:'open', fl:'grass', deco:'hedges'},
+  canyon: {fam:'open', fl:'rocky', deco:'rocks'},
+  beach:  {fam:'open', fl:'sandy', deco:'dots'},
+  barren: {fam:'open', fl:'rocky', deco:'rocks'},
+  shadow: {fam:'open', fl:'gloom', deco:'mist'},
+  river:  {fam:'water', fl:'water'},
+  lake:   {fam:'water', fl:'deep'},
+  air:    {fam:'air'},
+  house:  {fam:'house', fl:'plank'}
+};
+
+// pattern factories: return <pattern> markup for an id
+function P(id, w, h, body, extra) { return `<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse"${extra||''}>${body}</pattern>`; }
+const PAT = {
+  flag:  id => P(id,40,40,`<rect width="40" height="40" fill="#b3a17c" opacity=".55"/><rect width="20" height="20" fill="#000" opacity=".05"/><rect x="20" y="20" width="20" height="20" fill="#000" opacity=".03"/><path d="M0 .5H40M0 20.5H40M.5 0V40M20.5 0V40" stroke="${INK}" stroke-width=".7" opacity=".38"/><path d="M27 6l4 5-2 4" fill="none" stroke="${INK}" stroke-width=".5" opacity=".35"/>`),
+  stip:  id => P(id,40,40,`<rect width="40" height="40" fill="#b09a70" opacity=".5"/><path d="M0 .5H40M.5 0V40M0 20.5H40M20.5 0V40" stroke="${INK}" stroke-width=".6" opacity=".22"/><g fill="${INK}" opacity=".45"><circle cx="5" cy="7" r=".8"/><circle cx="14" cy="31" r=".7"/><circle cx="29" cy="12" r=".9"/><circle cx="34" cy="27" r=".6"/><circle cx="23" cy="36" r=".7"/><circle cx="9" cy="19" r=".5"/></g>`),
+  dirt:  id => P(id,40,40,`<rect width="40" height="40" fill="#9c8058" opacity=".6"/><path d="M0 .5H40M.5 0V40M0 20.5H40M20.5 0V40" stroke="${INK}" stroke-width=".6" opacity=".25"/><g fill="${INK}" opacity=".4"><circle cx="6" cy="9" r="1"/><circle cx="27" cy="31" r=".8"/><circle cx="31" cy="8" r=".7"/></g>`),
+  coal:  id => P(id,40,40,`<rect width="40" height="40" fill="#5b544c"/><path d="M0 .5H40M.5 0V40M0 20.5H40M20.5 0V40" stroke="#111" stroke-width=".6" opacity=".4"/><g fill="#111" opacity=".7"><circle cx="6" cy="9" r="1.4"/><circle cx="27" cy="31" r="1.1"/><circle cx="31" cy="8" r=".9"/><circle cx="15" cy="25" r="1.2"/></g>`),
+  marble:id => P(id,40,40,`<rect width="40" height="40" fill="#e9e2d0"/><rect width="20" height="20" fill="#bfb49c"/><rect x="20" y="20" width="20" height="20" fill="#bfb49c"/><path d="M3 4q6 5 12 2M24 26q5 6 13 3" fill="none" stroke="#8d846f" stroke-width=".6"/><path d="M0 .5H40M.5 0V40M0 20.5H40M20.5 0V40" stroke="${INK}" stroke-width=".6" opacity=".35"/>`),
+  conc:  id => P(id,40,40,`<rect width="40" height="40" fill="#b8b4aa"/><path d="M0 .5H40M.5 0V40" stroke="${INK}" stroke-width="1" opacity=".45"/><path d="M0 20.5H40M20.5 0V40" stroke="${INK}" stroke-width=".5" opacity=".25"/><circle cx="4" cy="4" r="1" fill="${INK}" opacity=".5"/>`),
+  basalt:id => P(id,40,40,`<rect width="40" height="40" fill="#4d423b"/><path d="M0 .5H40M.5 0V40M0 20.5H40M20.5 0V40" stroke="#111" stroke-width=".6" opacity=".4"/><path d="M4 30l7-4 3 5 8-3M26 6l5 6 7-1" fill="none" stroke="#e0662b" stroke-width="1" opacity=".8"/>`),
+  ice:   id => P(id,40,40,`<rect width="40" height="40" fill="#dde8ea"/><path d="M0 .5H40M.5 0V40M0 20.5H40M20.5 0V40" stroke="#4d6a74" stroke-width=".6" opacity=".35"/><path d="M5 12l9 5 4 9M27 4l-3 9 9 6" fill="none" stroke="#7e9ba3" stroke-width=".7"/>`),
+  arcane:id => P(id,40,40,`<rect width="40" height="40" fill="#bfb1c6"/><rect width="20" height="20" fill="#a998b3"/><rect x="20" y="20" width="20" height="20" fill="#a998b3"/><path d="M0 .5H40M.5 0V40M0 20.5H40M20.5 0V40" stroke="${INK}" stroke-width=".6" opacity=".4"/>`),
+  sand:  id => P(id,40,40,`<rect width="40" height="40" fill="#d8c28f"/><path d="M0 .5H40M.5 0V40M0 20.5H40M20.5 0V40" stroke="#6b5530" stroke-width="1.2" opacity=".55"/><path d="M3 3h14v14H3z" fill="none" stroke="#fff" stroke-width=".6" opacity=".35"/>`),
+  plank: id => P(id,60,12,`<rect width="60" height="12" fill="#a8835a"/><path d="M0 .5H60M0 6.5H60M20 0V6M50 6V12" stroke="#4e3520" stroke-width=".8" opacity=".8"/><path d="M5 3h8M33 9h9" stroke="#4e3520" stroke-width=".5" opacity=".4"/>`),
+  grass: id => P(id,46,46,`<rect width="46" height="46" fill="#76824a" opacity=".62"/><circle cx="34" cy="20" r="9" fill="#5d6a38" opacity=".25"/><path d="M6 12l1.5-5 1.5 5M30 34l1.5-5 1.5 5M33 9l1-4 1 4M12 38l1-4 1 4" fill="none" stroke="#3f4a22" stroke-width=".8" opacity=".7"/>`),
+  rocky: id => P(id,46,46,`<rect width="46" height="46" fill="#ad9670" opacity=".55"/><g fill="none" stroke="${INK}" stroke-width=".7" opacity=".5"><path d="M6 10l4-3 4 2 0 4-5 1z"/><path d="M30 30l3-2 3 2-1 3-4 0z"/></g>`),
+  sandy: id => P(id,30,30,`<rect width="30" height="30" fill="#dcc78f" opacity=".7"/><g fill="#7a6438" opacity=".5"><circle cx="4" cy="6" r=".7"/><circle cx="18" cy="13" r=".6"/><circle cx="25" cy="26" r=".7"/><circle cx="9" cy="22" r=".5"/></g>`),
+  gloom: id => P(id,46,46,`<rect width="46" height="46" fill="#6f6c68" opacity=".6"/><path d="M4 14q8-6 16 0t16 0M10 36q8-6 16 0" fill="none" stroke="#e8e2d6" stroke-width=".8" opacity=".35"/>`),
+  water: id => P(id,40,26,`<rect width="40" height="26" fill="#5f838a"/><path d="M3 8q4-3 8 0t8 0M22 20q4-3 8 0t8 0" fill="none" stroke="#d8e6e4" stroke-width=".9" opacity=".55"/>`),
+  deep:  id => P(id,40,26,`<rect width="40" height="26" fill="#3f6470"/><path d="M3 8q4-3 8 0t8 0M22 20q4-3 8 0t8 0" fill="none" stroke="#c8dcdc" stroke-width=".9" opacity=".45"/>`),
+  // walls
+  stone: id => P(id,30,20,`<rect width="30" height="20" fill="#8e877a"/><path d="M0 .5H30M0 10.5H30M10 0V10M25 10V20" stroke="#3d372f" stroke-width="1.2"/><path d="M1 2h8M12 12h12" stroke="#c9c2b2" stroke-width=".8" opacity=".6"/>`),
+  rock:  id => P(id,36,36,`<rect width="36" height="36" fill="#756d61"/><path d="M0 9l9-3 7 5 9-4 11 3M4 22l8 4 9-3 6 5 9-2M12 0l-3 6M27 11l3 11M18 26l-2 10" fill="none" stroke="#2f2a24" stroke-width="1"/>`),
+  marblew:id=> P(id,30,20,`<rect width="30" height="20" fill="#d4ccbb"/><path d="M0 .5H30M0 10.5H30M10 0V10M25 10V20" stroke="#6d6556" stroke-width="1"/>`),
+  concw: id => P(id,30,30,`<rect width="30" height="30" fill="#8d8a83"/><path d="M0 .5H30M.5 0V30" stroke="#3b3934" stroke-width="1"/>`),
+  basaltw:id=> P(id,30,20,`<rect width="30" height="20" fill="#3a312c"/><path d="M0 .5H30M0 10.5H30M10 0V10M25 10V20" stroke="#120e0c" stroke-width="1.2"/>`),
+  icew:  id => P(id,30,20,`<rect width="30" height="20" fill="#aac0c6"/><path d="M0 .5H30M0 10.5H30M10 0V10M25 10V20" stroke="#4d6a74" stroke-width="1"/>`),
+  sandw: id => P(id,30,20,`<rect width="30" height="20" fill="#b39a64"/><path d="M0 .5H30M0 10.5H30M10 0V10M25 10V20" stroke="#4f3e1e" stroke-width="1.1"/>`),
+  woodw: id => P(id,24,24,`<rect width="24" height="24" fill="#7a5634"/><path d="M0 6H24M0 14H24M0 21H24" stroke="#3a2614" stroke-width=".8"/>`),
+  white: id => P(id,24,8,`<rect width="24" height="8" fill="#efe9dc"/><path d="M0 .5H24M0 4.5H24" stroke="#9c9483" stroke-width=".7"/>`),
+  hatch: id => P(id,36,36,`<path d="${hatchPath()}" stroke="${INK}" stroke-width="1.05" stroke-linecap="round" opacity=".85"/>`)
+};
+let _hatch = null;
+function hatchPath() {
+  if (_hatch) return _hatch;
+  const r = rng(11); let d = '';
+  for (let gy = 0; gy < 3; gy++) for (let gx = 0; gx < 3; gx++) {
+    const cx = gx * 12 + 6 + (r() - .5) * 4, cy = gy * 12 + 6 + (r() - .5) * 4;
+    const a = r() * Math.PI, ca = Math.cos(a), sa = Math.sin(a), L = 4 + r() * 2;
+    for (let k = -1; k <= 1; k++) {
+      const ox = -sa * k * 2.6, oy = ca * k * 2.6;
+      d += `M${r0(cx + ox - ca * L)} ${r0(cy + oy - sa * L)}l${r0(ca * L * 2)} ${r0(sa * L * 2)}`;
+    }
+  }
+  return (_hatch = d);
+}
+
+// ---------- item icons (20x20, centered) ----------
+const ICON = {
+  sword:  `<path d="M-1-9h2v11h-2zM-5 2h10v2h-10zM-1 4h2v4h-2z" fill="#c9ccd1" stroke="${INK}" stroke-width=".8"/>`,
+  blade:  `<path d="M-6 6l9-11 3 1-9 11z" fill="#c9ccd1" stroke="${INK}" stroke-width=".8"/><path d="M-7 5l2 3" stroke="${INK}" stroke-width="2"/>`,
+  lamp:   `<path d="M-5 6h10l-2-8h-6z" fill="#b8892f" stroke="${INK}" stroke-width=".8"/><circle cy="-5" r="3" fill="#ffd66b" stroke="${INK}" stroke-width=".7"/>`,
+  key:    `<circle cx="-4" r="3.2" fill="none" stroke="#b8892f" stroke-width="1.8"/><path d="M-1 0h8M5 0v3M3 0v2" stroke="#b8892f" stroke-width="1.8"/>`,
+  chest:  `<rect x="-7" y="-4" width="14" height="10" rx="1" fill="#8a5a2b" stroke="${INK}" stroke-width=".9"/><path d="M-7 0h14" stroke="${INK}"/><rect x="-1.5" y="-1" width="3" height="3" fill="${GOLD}"/>`,
+  gem:    `<path d="M-6-2l3-4h6l3 4-6 8z" fill="#5fb0a8" stroke="${INK}" stroke-width=".8"/><path d="M-6-2h12M-3-6l3 12 3-12" fill="none" stroke="${INK}" stroke-width=".4"/>`,
+  coins:  `<ellipse cx="-2" cy="3" rx="5" ry="2.5" fill="${GOLD}" stroke="${INK}" stroke-width=".8"/><ellipse cx="2" cy="-1" rx="5" ry="2.5" fill="#f0c75a" stroke="${INK}" stroke-width=".8"/>`,
+  trinket:`<circle r="5.5" fill="#f0c75a" stroke="${INK}" stroke-width=".9"/><path d="M0-3l1 2h2l-1.6 1.4.6 2.2L0 1.4-2 2.6l.6-2.2L-3-1h2z" fill="${INK}" opacity=".6"/>`,
+  book:   `<path d="M-7-5h6l1 1 1-1h6v10h-6l-1 1-1-1h-6z" fill="#e8dcc0" stroke="${INK}" stroke-width=".8"/><path d="M0-4v10" stroke="${INK}" stroke-width=".6"/>`,
+  scroll: `<rect x="-6" y="-5" width="12" height="10" fill="#efe3c4" stroke="${INK}" stroke-width=".8"/><path d="M-4-2h8M-4 1h8M-4 3h5" stroke="${INK}" stroke-width=".5"/>`,
+  bottle: `<path d="M-1.5-8h3v3l2 3v9h-7v-9l2-3z" fill="#8fb5b0" stroke="${INK}" stroke-width=".8"/>`,
+  food:   `<path d="M-7 2a7 4 0 0 0 14 0z" fill="#c69c5a" stroke="${INK}" stroke-width=".8"/><circle cx="-2" cy="-1" r="2.5" fill="#b6452c" stroke="${INK}" stroke-width=".6"/><circle cx="2.5" cy="-1.5" r="2" fill="#9cab4f" stroke="${INK}" stroke-width=".6"/>`,
+  rope:   `<circle r="5.5" fill="none" stroke="#a9874e" stroke-width="2.4"/><circle r="2.5" fill="none" stroke="#a9874e" stroke-width="1.6"/>`,
+  bag:    `<path d="M-5 6q-3-8 2-9l-1-3h8l-1 3q5 1 2 9z" fill="#9b7a4b" stroke="${INK}" stroke-width=".8"/>`,
+  boat:   `<path d="M-8-1h16l-3 5h-10z" fill="#b5503a" stroke="${INK}" stroke-width=".8"/><path d="M-6-1q6-5 12 0" fill="#d9c9a0" stroke="${INK}" stroke-width=".6"/>`,
+  bones:  `<circle cy="-3" r="4" fill="#ece4d0" stroke="${INK}" stroke-width=".8"/><circle cx="-1.5" cy="-3" r=".9" fill="${INK}"/><circle cx="1.5" cy="-3" r=".9" fill="${INK}"/><path d="M-6 6l12-4M-6 2l12 4" stroke="#ece4d0" stroke-width="2"/>`,
+  egg:    `<ellipse rx="4.5" ry="6" fill="#efe6cc" stroke="${INK}" stroke-width=".8"/><path d="M-4-1l2 1 2-1 2 1 2-1" fill="none" stroke="${GOLD}" stroke-width=".8"/>`,
+  tool:   `<path d="M-6 6l8-8" stroke="#6b4a2a" stroke-width="2"/><path d="M-1-7l6 1 2 2-1 6-3-3z" fill="#9aa0a8" stroke="${INK}" stroke-width=".7"/>`,
+  idol:   `<path d="M-4 7h8l-1-4 2-4-3-3v-3h-4v3l-3 3 2 4z" fill="${GOLD}" stroke="${INK}" stroke-width=".8"/>`,
+  torch:  `<path d="M-1 8h2l1-10h-4z" fill="#7a5634" stroke="${INK}" stroke-width=".6"/><path d="M0-9q4 4 0 7q-4-3 0-7z" fill="#f08a2c" stroke="#b5402a" stroke-width=".6"/>`,
+  cup:    `<path d="M-5-6h10l-2 7h-6zM-1 1h2v4h3v2h-8v-2h3z" fill="${GOLD}" stroke="${INK}" stroke-width=".8"/>`,
+  case:   `<rect x="-8" y="-5" width="16" height="10" fill="#6e4a2a" stroke="${INK}" stroke-width=".8"/><rect x="-6" y="-3" width="12" height="6" fill="#bcd3d3" opacity=".8"/>`,
+  rug:    `<rect x="-8" y="-5" width="16" height="10" fill="#8f3a2c" stroke="${INK}" stroke-width=".8"/><rect x="-5.5" y="-2.5" width="11" height="5" fill="none" stroke="#e0b04a" stroke-width=".8"/>`,
+  table:  `<rect x="-8" y="-5" width="16" height="10" rx="1" fill="#8a6640" stroke="${INK}" stroke-width=".8"/>`,
+  box:    `<rect x="-5" y="-5" width="10" height="10" fill="#9b7a4b" stroke="${INK}" stroke-width=".8"/><path d="M-5-5l10 10M5-5l-10 10" stroke="${INK}" stroke-width=".4"/>`,
+  mailbox:`<rect x="-5" y="-6" width="10" height="7" rx="3" fill="#9aa0a8" stroke="${INK}" stroke-width=".8"/><path d="M0 1v7" stroke="${INK}" stroke-width="1.6"/><path d="M4-5v-3h3v2h-3" fill="#b5402a" stroke="${INK}" stroke-width=".5"/>`,
+  bell:   `<path d="M-5 4q0-10 5-10t5 10zM-6 4h12" fill="${GOLD}" stroke="${INK}" stroke-width=".8"/><circle cy="6" r="1.4" fill="${INK}"/>`,
+  candle: `<rect x="-2" y="-2" width="4" height="9" fill="#efe6cc" stroke="${INK}" stroke-width=".6"/><path d="M0-8q2.5 3 0 5q-2.5-2 0-5z" fill="#f2a33a"/>`,
+  coffin: `<path d="M-3-8h6l3 4-2 12h-8l-2-12z" fill="#6e4a2a" stroke="${INK}" stroke-width=".8"/>`,
+  statue: `<circle cy="-5" r="2.6" fill="#b9b3a6" stroke="${INK}" stroke-width=".6"/><path d="M-4 7v-7l4-3 4 3v7z" fill="#b9b3a6" stroke="${INK}" stroke-width=".6"/>`,
+  machine:`<rect x="-7" y="-6" width="14" height="12" fill="#8d8a83" stroke="${INK}" stroke-width=".8"/><circle r="3.5" fill="none" stroke="${INK}"/><path d="M-5-4h2" stroke="#b5402a" stroke-width="1.5"/>`,
+  item:   `<path d="M0-6l1.8 4.2 4.2 1.8-4.2 1.8L0 6l-1.8-4.2L-6 0l4.2-1.8z" fill="${GOLD}" stroke="${INK}" stroke-width=".7"/>`,
+  // creatures: token style
+  foe:    `<circle r="8" fill="#7a2a22" stroke="${INK}" stroke-width="1"/><circle r="6" fill="#c8b48a"/><path d="M-4-5l1.5 3M4-5l-1.5 3M-3 2q3 2 6 0" stroke="${INK}" stroke-width="1.1" fill="none"/><circle cx="-2" cy="-1" r=".9" fill="${INK}"/><circle cx="2" cy="-1" r=".9" fill="${INK}"/>`,
+  npc:    `<circle r="8" fill="#2f5a6e" stroke="${INK}" stroke-width="1"/><circle r="6" fill="#d9c9a0"/><circle cy="-1.5" r="2.4" fill="${INK}" opacity=".75"/><path d="M-4 4.5q4-4 8 0" fill="${INK}" opacity=".75"/>`,
+  beast:  `<circle r="8" fill="#5a4a24" stroke="${INK}" stroke-width="1"/><circle r="6" fill="#c8b48a"/><path d="M-4-1l2-4 2 3 2-3 2 4q0 5-4 5t-4-5z" fill="${INK}" opacity=".7"/>`
+};
+const ICON_KEYS = [
+  [/troll|thief|robber|cyclops|grue|dragon|demon|guardian|cerberus|lizard|spirit|ghost|wraith|vampire|bat\b|monster|serpent|giant/, 'foe'],
+  [/wizard|gnome|princess|old man|man\b|woman|dungeon ?master|figure|priest|lord|king|banker|warrior|hooded/, 'npc'],
+  [/dog|hound|bird|songbird|canary|cat\b|fish|snake|unicorn|horse|beast/, 'beast'],
+  [/egg/, 'egg'], [/sword|axe|spear|trident|stiletto|rapier/, 'sword'], [/knife|dagger|blade|stake/, 'blade'],
+  [/lamp|lantern|light/, 'lamp'], [/torch/, 'torch'], [/candle/, 'candle'], [/key/, 'key'],
+  [/chest|trunk|coffer|safe/, 'chest'], [/emerald|diamond|jewel|gem|crystal|ruby|sapphire|pearl|opal/, 'gem'],
+  [/coin|gold|bar\b|bars|zorkmid|treasure|platinum|portrait|painting/, 'coins'],
+  [/book|bible|guidebook|tome|manual/, 'book'], [/leaflet|scroll|paper|note|map|card|label|parchment/, 'scroll'],
+  [/bottle|flask|vial|water|potion/, 'bottle'], [/sandwich|lunch|garlic|food|cake|cookie|pepper|bread/, 'food'],
+  [/rope|coil|cord/, 'rope'], [/sack|bag|pouch|basket/, 'bag'], [/boat|raft|balloon/, 'boat'],
+  [/skeleton|bones|skull|body|corpse/, 'bones'], [/screwdriver|wrench|shovel|pump|tool|hammer|pick|tube|matches|match/, 'tool'],
+  [/idol|figurine|statuette|scarab|jade|ivory|sceptre|scepter|crown|bracelet|necklace|ring|chalice/, 'idol'],
+  [/statue/, 'statue'], [/cup|goblet|trophy/, 'cup'], [/case/, 'case'], [/rug|carpet|mat\b/, 'rug'],
+  [/table|desk|altar|bench|counter/, 'table'], [/box|crate|basket|buoy|wand|stick|cube|brick/, 'box'],
+  [/mailbox/, 'mailbox'], [/bell/, 'bell'], [/coffin|sarcophagus/, 'coffin'], [/machine|panel|button|bolt|switch/, 'machine']
+];
+function iconFor(name) {
+  const n = String(name).toLowerCase();
+  if (/mailbox/.test(n)) return 'mailbox';
+  if (/\bcase\b/.test(n)) return 'case';
+  for (const [re, k] of ICON_KEYS) if (re.test(n)) return k;
+  return 'item';
+}
+
+// ---------- utils ----------
+function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function f1(v) { return (Math.round(v * 10) / 10).toString(); }
+function r0(v) { return Math.round(v); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function parseEx(v) { const a = String(v).split('|'); return {to: a[0], k: a[1] || '', side: a[2] || ''}; }
+
+// smooth closed curve through points (Catmull-Rom -> cubic)
+function smooth(pts) {
+  const n = pts.length, P = pts.map(p => [r0(p[0]), r0(p[1])]);
+  let d = `M${P[0][0]} ${P[0][1]}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
+    const c1 = [r0((p2[0] - p0[0]) / 6), r0((p2[1] - p0[1]) / 6)], c2 = [r0(p2[0] - (p3[0] - p1[0]) / 6 - p1[0]), r0(p2[1] - (p3[1] - p1[1]) / 6 - p1[1])];
+    d += `c${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${p2[0] - p1[0]} ${p2[1] - p1[1]}`;
+  }
+  return d.replace(/ -/g, '-') + 'Z';
+}
+// ---------- geometry ----------
+function geom(id, r) {
+  const t = T[r.t] || T.stone, fam = t.fam;
+  const [px, py] = r.p, [zw, zh] = r.z || [1, 1];
+  let x0, y0, w, h;
+  if (r.b) { x0 = px * C + r.b[0]; y0 = py * C + r.b[1]; w = r.b[2]; h = r.b[3]; }
+  else {
+    const ins = fam === 'open' ? 7 : fam === 'water' ? 10 : fam === 'air' ? 22 : (t.small ? 20 : 14);
+    x0 = px * C + ins; y0 = py * C + ins; w = zw * C - 2 * ins; h = zh * C - 2 * ins;
+  }
+  const sh = r.sh || t.sh || (fam === 'open' || fam === 'water' ? 'blob' : 'rect');
+  const cx = x0 + w / 2, cy = y0 + h / 2, x1 = x0 + w, y1 = y0 + h;
+  let d;
+  if (sh === 'rect') d = `M${r0(x0)} ${r0(y0)}H${r0(x1)}V${r0(y1)}H${r0(x0)}Z`;
+  else if (sh === 'oct') { const c = r0(Math.min(w, h) * .29); d = `M${r0(x0 + c)} ${r0(y0)}H${r0(x1 - c)}L${r0(x1)} ${r0(y0 + c)}V${r0(y1 - c)}L${r0(x1 - c)} ${r0(y1)}H${r0(x0 + c)}L${r0(x0)} ${r0(y1 - c)}V${r0(y0 + c)}Z`; }
+  else if (sh === 'round') d = `M${r0(x0)} ${r0(cy)}A${r0(w / 2)} ${r0(h / 2)} 0 1 0 ${r0(x1)} ${r0(cy)}A${r0(w / 2)} ${r0(h / 2)} 0 1 0 ${r0(x0)} ${r0(cy)}Z`;
+  else { // cave / blob
+    const R = rng(hash(id)), n = sh === 'blob' ? 9 : 8, pts = [];
+    const jit = sh === 'blob' ? .16 : .2;
+    for (let i = 0; i < n; i++) {
+      const a = (i + (R() - .5) * .5) / n * Math.PI * 2, k = 1 - R() * jit;
+      pts.push([cx + Math.cos(a) * w / 2 * k, cy + Math.sin(a) * h / 2 * k]);
+    }
+    d = smooth(pts);
+  }
+  const round = sh !== 'rect' && sh !== 'oct';
+  const zx0 = fam === 'open' ? px * C + 16 : x0, zy0 = fam === 'open' ? py * C + 16 : y0, zx1 = fam === 'open' ? (px + zw) * C - 16 : x1, zy1 = fam === 'open' ? (py + zh) * C - 16 : y1;
+  function anchor(dir) {
+    const v = DV[dir]; if (!v) return null;
+    let x, y;
+    if (fam === 'open') { x = v[0] ? (v[0] > 0 ? zx1 : zx0) : cx; y = v[1] ? (v[1] > 0 ? zy1 : zy0) : cy; return [x - v[0] * 6, y - v[1] * 6, v]; }
+    if (round) { const k = .9; x = cx + v[0] * w / 2 * k * (Math.abs(v[0]) < 1 ? 1.1 : 1); y = cy + v[1] * h / 2 * k * (Math.abs(v[1]) < 1 ? 1.1 : 1); }
+    else if (v[0] && v[1]) { x = v[0] > 0 ? x1 - 9 : x0 + 9; y = v[1] > 0 ? y1 - 9 : y0 + 9; }
+    else { x = v[0] ? (v[0] > 0 ? x1 : x0) : cx; y = v[1] ? (v[1] > 0 ? y1 : y0) : cy; }
+    // pull inward so corridor floors overlap the wall line
+    return [x - v[0] * 6, y - v[1] * 6, v];
+  }
+  return {id, r, t, fam, d, x0, y0, x1, y1, w, h, cx, cy, sh, anchor, z: [zx0, zy0, zx1, zy1]};
+}
+function dirToward(a, b) {
+  const dx = b.cx - a.cx, dy = b.cy - a.cy, ang = Math.atan2(dy, dx);
+  const k = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+  return ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'][k];
+}
+
+// ---------- main ----------
+function render(atlas, st, opt) {
+  opt = opt || {};
+  const rooms = atlas.rooms, here = st.here, H = rooms[here];
+  if (!H) throw new Error('unknown room: ' + here);
+  const sheet = opt.sheet || H.s || 'main', onSheet = (H.s || 'main') === sheet;
+  const pre = opt.idp || ('z' + (hash(JSON.stringify([here, st.visited && st.visited.length, st.moves])) % 1296).toString(36));
+  const id = n => pre + n;
+  const visited = new Set(st.visited || []); if (onSheet) visited.add(here);
+  const blind = new Set(st.blind || []);
+  const found = new Set(st.found || []);
+  const trav = new Set((st.trav || []).map(s => s.split('>')[0]));
+  const seen = st.seen || {};
+  const vis = [...visited].filter(k => rooms[k] && (rooms[k].s || 'main') === sheet);
+  const G = {}; vis.forEach(k => G[k] = geom(k, rooms[k]));
+
+  // ---- exits -> corridors & stubs
+  const links = [], stubs = [], doors = [], stairs = [];
+  const done = new Set();
+  const exKnown = (k, dir, e) => {
+    if (/!$/.test(e.k) && !found.has(k + ':' + dir)) return false;    // secret, not found
+    if (e.k === 'never') return false;
+    if (rooms[k].mz && !trav.has(k + ':' + dir)) return false;          // maze: only exits tried
+    return true;
+  };
+  for (const k of vis) {
+    if (blind.has(k)) continue;
+    const ex = rooms[k].x || {}, a = G[k];
+    const dirs = Object.keys(ex).sort((p, q) => ORDER.indexOf(p) - ORDER.indexOf(q));
+    const targets = new Set();
+    for (const dir of dirs) {
+      const e = parseEx(ex[dir]);
+      if (!exKnown(k, dir, e)) continue;
+      const kind = e.k.replace('!', '');
+      const tg = e.to, tv = tg !== '?' && visited.has(tg) && G[tg];
+      if (targets.has(tg) && tg !== '?') continue;
+      targets.add(tg);
+      const vert = dir === 'u' || dir === 'd';
+      if (tg === k) { if (DV[dir]) links.push({a, b: a, da: dir, db: dir, self: 1, kind}); continue; }
+      if (tv) {
+        const key = [k, tg].sort().join('|');
+        if (done.has(key)) continue; done.add(key);
+        const b = G[tg];
+        let da = DV[dir] ? dir : (e.side || dirToward(a, b));
+        // find return direction
+        const bx = rooms[tg].x || {}; let db = null, back = false;
+        for (const d2 of Object.keys(bx).sort((p, q) => ORDER.indexOf(p) - ORDER.indexOf(q))) {
+          const e2 = parseEx(bx[d2]); if (e2.to !== k) continue;
+          back = true; if (DV[d2]) { db = d2; break; }
+        }
+        if (!db) db = dirToward(b, a);
+        if (!DV[dir] && back && DV[db] && !e.side) da = OPP[db] && DV[OPP[db]] && dirToward(a, b) === OPP[db] ? OPP[db] : da;
+        links.push({a, b, da, db, kind, vert: vert ? dir : '', oneway: !back && !blind.has(tg)});
+      } else {
+        let side = e.side || (DV[dir] ? dir : '');
+        if (!side && !vert && rooms[tg] && rooms[tg].p && (rooms[tg].s || 'main') === sheet) side = dirToward(a, geom(tg, rooms[tg]));
+        if (vert || !side) { stairs.push({a, dir: vert ? dir : (dir === 'out' ? 'out' : 'in'), kind}); continue; }
+        stubs.push({a, dir: side, kind, label: tg !== '?' && rooms[tg] && (rooms[tg].s || 'main') !== sheet ? '' : ''});
+      }
+    }
+    for (const f of rooms[k].f || []) doors.push({a, dir: f[0], kind: f[1]});
+  }
+
+  // ---- viewport
+  const xs = [], ys = [];
+  for (const k of vis) { const g = G[k]; xs.push(g.x0 - 30, g.x1 + 30); ys.push(g.y0 - 30, g.y1 + 30); }
+  const structs = Object.entries(atlas.structs || {}).filter(([, s]) => (s.s || 'main') === sheet && (s.show || []).some(x => visited.has(x)));
+  for (const [, s] of structs) { xs.push(s.b[0] - 20, s.b[0] + s.b[2] + 20); ys.push(s.b[1] - 20, s.b[1] + s.b[3] + 20); }
+  let bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
+  const zoom = opt.zoom || 'player';
+  if (zoom !== 'player') { bx0 -= 40; bx1 += 40; by0 -= 40; by1 += 40; }
+  const hg = onSheet ? G[here] : null;
+  if (zoom === 'region' && hg) {
+    const rx = [], ry = [];
+    for (const k of vis) if (H.g ? rooms[k].g === H.g : Math.hypot(G[k].cx - hg.cx, G[k].cy - hg.cy) < 360) { const g = G[k]; rx.push(g.x0 - 40, g.x1 + 40); ry.push(g.y0 - 40, g.y1 + 40); }
+    bx0 = Math.min(...rx); bx1 = Math.max(...rx); by0 = Math.min(...ry); by1 = Math.max(...ry);
+  }
+  const MINW = opt.minW || 300, MAXW = zoom === 'player' ? (opt.maxW || 400) : 1e9, MAXH = zoom === 'player' ? (opt.maxH || 400) : 1e9;
+  let vw = Math.max(MINW, Math.min(bx1 - bx0, MAXW)), vh = Math.max(MINW * .8, Math.min(by1 - by0, MAXH));
+  if (zoom !== 'player') { const asp = opt.aspect || 1.1; if (vh / vw > asp) vw = vh / asp; if (vw / vh > 1.6) vh = vw / 1.6; }
+  const clamp = (c, lo, hi, span) => (hi - lo <= span) ? (lo + hi) / 2 : Math.min(Math.max(c, lo + span / 2), hi - span / 2);
+  const ccx = zoom === 'player' && hg ? clamp(hg.cx, bx0, bx1, vw) : (bx0 + bx1) / 2;
+  const ccy = zoom === 'player' && hg ? clamp(hg.cy, by0, by1, vh) : (by0 + by1) / 2;
+  const vx = r0(ccx - vw / 2), vy = r0(ccy - vh / 2); vw = r0(vw); vh = r0(vh);
+  const cm = zoom === 'player' ? 24 : 80, inView = g => g.x1 > vx - cm && g.x0 < vx + vw + cm && g.y1 > vy - cm && g.y0 < vy + vh + cm;
+  const sc = vw / 520; // label scale for zoomed out views
+  const routes = [];
+
+  // ---- corridor paths
+  function cpath(l) {
+    const pa = l.a.anchor(l.da), pb = l.b.anchor(l.db);
+    if (l.self) {
+      const v = pa[2], px = -v[1], py = v[0];
+      return `M${r0(pa[0] + px * 10)} ${r0(pa[1] + py * 10)}c${r0(v[0] * 50 + px * 10)} ${r0(v[1] * 50 + py * 10)} ${r0(v[0] * 50 - px * 30)} ${r0(v[1] * 50 - py * 30)} ${r0(-px * 20)} ${r0(-py * 20)}`;
+    }
+    const dx = pb[0] - pa[0], dy = pb[1] - pa[1], dist = Math.hypot(dx, dy);
+    const va = pa[2], vb = pb[2];
+    const straight = va[0] === -vb[0] && va[1] === -vb[1] && Math.abs(dx * va[1] - dy * va[0]) < 2 && (dx * va[0] + dy * va[1]) > 0;
+    if (straight) return `M${r0(pa[0])} ${r0(pa[1])}L${r0(pb[0])} ${r0(pb[1])}`;
+    const L = Math.max(24, Math.min(dist * .45, 140));
+    return `M${r0(pa[0])} ${r0(pa[1])}C${r0(pa[0] + va[0] * L)} ${r0(pa[1] + va[1] * L)} ${r0(pb[0] + vb[0] * L)} ${r0(pb[1] + vb[1] * L)} ${r0(pb[0])} ${r0(pb[1])}`;
+  }
+  function spath(s, len) { const p = s.a.anchor(s.dir), v = p[2]; return {d: `M${r0(p[0])} ${r0(p[1])}l${r0(v[0] * len)} ${r0(v[1] * len)}`, end: [p[0] + v[0] * len, p[1] + v[1] * len], v}; }
+  const famOf = (ga, gb) => {
+    const fa = ga.fam, fb = gb ? gb.fam : fa;
+    if (fa === 'house' && fb === 'house') return 'house';
+    if (fa === 'water' && fb === 'water') return 'water';
+    if (fa === 'open' || fb === 'open' || fa === 'water' || fb === 'water' || fa === 'air' || fb === 'air') return 'open';
+    return 'dun';
+  };
+  // group geometry by family/style
+  const dgR = {}, dgC = {}; // terrain -> path strings
+  const allDunR = [], allDunC = [], openR = [], openC = [], waterR = [], waterC = [], stairC = [], oneway = [];
+  for (const k of vis) {
+    const g = G[k]; if (!inView(g) || blind.has(k)) continue;
+    if (g.fam === 'dun') { (dgR[g.r.t] = dgR[g.r.t] || []).push(g.d); allDunR.push(g.d); }
+    else if (g.fam === 'open') openR.push(g);
+    else if (g.fam === 'water') waterR.push(g);
+  }
+  for (const l of links) {
+    if (!inView(l.a) && !inView(l.b)) continue;
+    if (!l.self && Math.hypot(l.a.cx - l.b.cx, l.a.cy - l.b.cy) > 270) { routes.push(l); continue; }
+    if (blind.has(l.a.id) && blind.has(l.b.id)) continue;
+    const d = cpath(l), fam = famOf(l.a, l.b);
+    const src = l.a.fam === 'dun' ? l.a : l.b;
+    if (fam === 'house') { if (!l.kind && DV[l.da]) doors.push({a: l.a, dir: l.da, kind: 'arch'}); continue; }
+    if (fam === 'dun') { (dgC[src.r.t] = dgC[src.r.t] || []).push(d); allDunC.push(d); }
+    else if (fam === 'water') waterC.push(d); else openC.push({d, ga: l.a, gb: l.b});
+    if (l.vert && fam !== 'water') stairC.push({d, l});
+    if (l.oneway && l.a.fam !== 'water' && l.b.fam !== 'water') oneway.push(l);
+  }
+  const stubOut = [];
+  for (const s of stubs) {
+    if (!inView(s.a)) continue;
+    const fam = famOf(s.a), sp = spath(s, s.a.fam === 'open' ? 46 : fam === 'house' ? 14 : 38);
+    if (fam === 'house') { stubOut.push({s, sp}); continue; }
+    if (fam === 'dun') { (dgC[s.a.r.t] = dgC[s.a.r.t] || []).push(sp.d); allDunC.push(sp.d); }
+    else if (fam === 'water') waterC.push(sp.d); else openC.push({d: sp.d, ga: s.a});
+    stubOut.push({s, sp});
+  }
+
+  // ---- defs
+  const used = new Set(), defs = [];
+  const pat = k => { if (!used.has(k)) { used.add(k); defs.push(PAT[k](id(k))); } return `url(#${id(k)})`; };
+  const out = [];
+  const W = s => out.push(s);
+  const join = a => a.join('');
+
+  // background void
+  W(`<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#050403"/>`);
+  // reveal mask geometry
+  const mk = [];
+  for (const k of vis) { const g = G[k]; if (!inView(g)) continue; const pad = g.fam === 'open' ? 6 : 26; mk.push(`<rect x="${r0(g.x0 - pad)}" y="${r0(g.y0 - pad)}" width="${r0(g.w + 2 * pad)}" height="${r0(g.h + 2 * pad)}" rx="30"/>`); }
+  for (const [, s] of structs) mk.push(`<rect x="${s.b[0] - 16}" y="${s.b[1] - 16}" width="${s.b[2] + 32}" height="${s.b[3] + 32}" rx="20"/>`);
+  const mkC = [...allDunC, ...waterC, ...openC.map(o => o.d)];
+  defs.push(`<filter color-interpolation-filters="sRGB" id="${id('fg')}" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="34" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="${f1(7 * Math.max(1, sc * .8))}"/></filter>`);
+  const maskAt = defs.length; defs.push('');
+  defs.push(`<filter color-interpolation-filters="sRGB" id="${id('pp')}" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".006" numOctaves="5" seed="11"/><feColorMatrix values=".55 0 0 0 .47 .53 0 0 0 .4 .46 0 0 0 .27 0 0 0 0 1"/></filter>`);
+  defs.push(`<filter color-interpolation-filters="sRGB" id="${id('r')}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4.5" xChannelSelector="R" yChannelSelector="G"/></filter>`);
+  defs.push(`<filter color-interpolation-filters="sRGB" id="${id('b')}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5"/></filter>`);
+
+  W(`<g mask="url(#${id('m')})">`);
+  W(`<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="${PARCH}" filter="url(#${id('pp')})"/>`);
+
+  // --- open terrain ground: patches with ink outline, trails
+  const ref = (name, d) => { defs.push(`<path id="${id(name)}" d="${d}"/>`); return a => `<use href="#${id(name)}" ${a}/>`; };
+  const ob = openR.map(g => g.d).join(''), tr = openC.map(o => o.d).join('');
+  const uOB = ob ? ref('OB', ob) : null, uTR = tr ? ref('TR', tr) : null;
+  if (ob || tr) {
+    W(`<g filter="url(#${id('r')})">`);
+    const byFl = {};
+    for (const g of openR) (byFl[g.t.fl] = byFl[g.t.fl] || []).push(g.d);
+    const fls = Object.keys(byFl);
+    if (ob) W(uOB(`fill="#000" opacity=".25" transform="translate(3 4)"`));
+    for (const fl of fls) W(fls.length === 1 ? uOB(`fill="${pat(fl)}"`) : `<path d="${byFl[fl].join('')}" fill="${pat(fl)}"/>`);
+    if (ob) W(uOB(`fill="none" stroke="${INK}" stroke-width="1.8" opacity=".8"`));
+    if (tr) W(uTR(`fill="none" stroke="#7d6040" stroke-width="18" stroke-linecap="round" opacity=".7"`) + uTR(`fill="none" stroke="#c4a674" stroke-width="13" stroke-linecap="round"`) + uTR(`fill="none" stroke="${INK}" stroke-width=".8" stroke-dasharray="1 6" opacity=".55"`));
+    W(`</g>`);
+  }
+  // --- water
+  const wd = waterR.map(g => g.d).join(''), wc = waterC.join('');
+  if (wd || wc) {
+    const uWD = wd ? ref('WD', wd) : () => '', uWC = wc ? ref('WC', wc) : () => '';
+    W(`<g filter="url(#${id('r')})">`);
+    W(uWD(`fill="#2e4a52" stroke="#2e4a52" stroke-width="7"`) + uWC(`fill="none" stroke="#2e4a52" stroke-width="44" stroke-linecap="round"`));
+    W(uWD(`fill="${pat('water')}"`) + uWC(`fill="none" stroke="${pat('water')}" stroke-width="36" stroke-linecap="round"`));
+    W(`</g>`);
+    for (const g of waterR) if (g.t.fl === 'deep') W(`<path d="${g.d}" fill="${pat('deep')}" opacity=".9"/>`);
+  }
+  // --- structures (house etc.)
+  for (const [sk, s] of structs) {
+    const [x, y, w, h] = s.b;
+    W(`<rect x="${x + 6}" y="${y + 8}" width="${w}" height="${h}" fill="#000" opacity=".35" filter="url(#${id('b')})"/>`);
+    W(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#14110d" stroke="${INK}" stroke-width="15"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${pat('white')}" stroke-width="11"/>`);
+  }
+  // house-interior rooms
+  for (const k of vis) {
+    const g = G[k]; if (g.fam !== 'house' || blind.has(k)) continue;
+    W(`<path d="${g.d}" fill="${pat('plank')}" stroke="${INK}" stroke-width="5"/><path d="${g.d}" fill="none" stroke="${pat('white')}" stroke-width="3"/>`);
+  }
+  // --- dungeon family: hatch halo, walls, floors (geometry stored once per terrain, reused via <use>)
+  const DR = allDunR.length, DC = allDunC.length;
+  let allR = '', allC = '';
+  for (const t in dgR) { defs.push(`<path id="${id('R' + t)}" d="${dgR[t].join('')}"/>`); allR += `<use href="#${id('R' + t)}"/>`; }
+  for (const t in dgC) { defs.push(`<path id="${id('C' + t)}" d="${dgC[t].join('')}"/>`); allC += `<use href="#${id('C' + t)}"/>`; }
+  if (DR || DC) {
+    const gR = a => allR ? `<g ${a}>${allR}</g>` : '', gC = a => allC ? `<g ${a}>${allC}</g>` : '';
+    const per = (obj, k, a) => Object.keys(obj).map(t => `<use href="#${id(k + t)}" ${a(T[t] || T.stone)}/>`).join('');
+    W(`<g filter="url(#${id('r')})">`);
+    W(gR(`fill="none" stroke="${pat('hatch')}" stroke-width="58" stroke-linejoin="round"`));
+    W(gC(`fill="none" stroke="${pat('hatch')}" stroke-width="74" stroke-linecap="round"`));
+    W(gR(`fill="none" stroke="${INK}" stroke-width="24" stroke-linejoin="round"`));
+    W(gC(`fill="none" stroke="${INK}" stroke-width="42" stroke-linecap="round"`));
+    W(per(dgR, 'R', t => `fill="none" stroke="${pat(t.wl)}" stroke-width="19" stroke-linejoin="round"`));
+    W(per(dgC, 'C', t => `fill="none" stroke="${pat(t.wl)}" stroke-width="37" stroke-linecap="round"`));
+    W(gR(`fill="none" stroke="${INK}" stroke-width="3"`));
+    W(gC(`fill="none" stroke="${INK}" stroke-width="23" stroke-linecap="round"`));
+    W(per(dgR, 'R', t => `fill="${pat(t.fl)}"`));
+    W(per(dgC, 'C', t => `fill="none" stroke="${pat(t.fl)}" stroke-width="20" stroke-linecap="round"`));
+    W(`</g>`);
+    defs.push(`<mask id="${id('fm')}" maskUnits="userSpaceOnUse" x="${vx}" y="${vy}" width="${vw}" height="${vh}">${gR('fill="#fff"')}${gC('fill="none" stroke="#fff" stroke-width="20"')}</mask>`);
+    W(`<g mask="url(#${id('fm')})" opacity=".5"><g filter="url(#${id('b')})" fill="none" stroke="#000" stroke-width="12">${allR}</g></g>`);
+  }
+  // long jumps: dotted route line with short stubs at both ends
+  const routeSvg = routes.map(l => {
+    const pa = l.a.anchor(l.da), pb = l.b.anchor(l.db), va = pa[2], vb = pb[2];
+    return (`<path d="M${r0(pa[0])} ${r0(pa[1])}C${r0(pa[0] + va[0] * 60)} ${r0(pa[1] + va[1] * 60)} ${r0(pb[0] + vb[0] * 60)} ${r0(pb[1] + vb[1] * 60)} ${r0(pb[0])} ${r0(pb[1])}" fill="none" stroke="#c9b58a" stroke-width="2.2" stroke-dasharray="1 7" stroke-linecap="round" opacity=".75"/>`);
+  }).join('');
+  // stairs along vertical links
+  for (const sc2 of stairC) W(`<path d="${sc2.d}" fill="none" stroke="${INK}" stroke-width="16" stroke-dasharray="1.6 4" opacity=".7"/>`);
+  // self-loop arrows / one-way chevrons
+  for (const l of oneway) {
+    if (!inView(l.a)) continue;
+    const pa = l.a.anchor(l.da), pb = l.b.anchor(l.db), mx = (pa[0] + pb[0]) / 2 + (pa[2][0] + pb[2][0]) * 12, my = (pa[1] + pb[1]) / 2 + (pa[2][1] + pb[2][1]) * 12;
+    const ang = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]) * 180 / Math.PI;
+    W(`<path d="M-5-6l7 6-7 6" transform="translate(${r0(mx)} ${r0(my)}) rotate(${r0(ang)})" fill="none" stroke="#9b2c1f" stroke-width="2.6" stroke-linecap="round"/>`);
+  }
+
+  // --- per-room decorations
+  const deco = [];
+  let treeUsed = false;
+  for (const k of vis) {
+    const g = G[k]; if (!inView(g) || blind.has(k)) continue;
+    const R = rng(hash(k) ^ 99), dk = g.t.deco;
+    if (dk === 'trees') {
+      treeUsed = true;
+      const [zx0, zy0, zx1, zy1] = g.z, lanes = Object.keys(rooms[k].x || {}).map(d => DV[d]).filter(Boolean);
+      const nx = Math.max(3, Math.round((zx1 - zx0 + 24) / 26)), ny = Math.max(3, Math.round((zy1 - zy0 + 24) / 26));
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+        const tx = zx0 - 8 + (i + .5) * (zx1 - zx0 + 16) / nx + (R() - .5) * 10, ty = zy0 - 8 + (j + .5) * (zy1 - zy0 + 16) / ny + (R() - .5) * 10;
+        const dx = tx - g.cx, dy = ty - g.cy, dd = Math.hypot(dx, dy);
+        if (dd < (g.t.clear || 27)) continue;
+        let clear = true;
+        for (const v of lanes) { const along = dx * v[0] + dy * v[1], perp = Math.abs(dx * v[1] - dy * v[0]); if (along > 0 && perp < 15) clear = false; }
+        if (!clear) continue;
+        deco.push(`<use href="#${id('tr')}" transform="translate(${r0(tx)} ${r0(ty)}) scale(${f1(.75 + R() * .45)}) rotate(${r0(R() * 360)})"/>`);
+      }
+    } else if (dk === 'tufts' || dk === 'rocks' || dk === 'dots') {
+      for (let i = 0; i < 5; i++) {
+        const tx = g.x0 + g.w * (.15 + R() * .7), ty = g.y0 + g.h * (.15 + R() * .7);
+        deco.push(dk === 'rocks' ? `<path d="M${r0(tx)} ${r0(ty)}l4-3 5 1 1 4-6 2z" fill="#9c8a6a" stroke="${INK}" stroke-width=".8"/>`
+          : dk === 'dots' ? `<circle cx="${r0(tx)}" cy="${r0(ty)}" r="1.2" fill="${INK}" opacity=".5"/>`
+          : `<path d="M${r0(tx)} ${r0(ty)}l2-6 2 6M${r0(tx + 3)} ${r0(ty)}l3-5" fill="none" stroke="#3f4a22" stroke-width="1"/>`);
+      }
+    } else if (dk === 'hedges') {
+      const [a0, b0, a1, b1] = g.z, ex = rooms[k].x || {}, segs = [];
+      const side = (dir, x0s, y0s, x1s, y1s) => {
+        if (!ex[dir]) { segs.push(`M${r0(x0s)} ${r0(y0s)}L${r0(x1s)} ${r0(y1s)}`); return; }
+        const mx = (x0s + x1s) / 2, my = (y0s + y1s) / 2, ux = Math.sign(x1s - x0s) * 16, uy = Math.sign(y1s - y0s) * 16;
+        segs.push(`M${r0(x0s)} ${r0(y0s)}L${r0(mx - ux)} ${r0(my - uy)}M${r0(mx + ux)} ${r0(my + uy)}L${r0(x1s)} ${r0(y1s)}`);
+      };
+      side('n', a0, b0, a1, b0); side('s', a0, b1, a1, b1); side('w', a0, b0, a0, b1); side('e', a1, b0, a1, b1);
+      const hd = segs.join('');
+      deco.push(`<path d="${hd}" fill="none" stroke="#000" stroke-width="15" opacity=".3" transform="translate(3 3)"/><path d="${hd}" fill="none" stroke="${INK}" stroke-width="14" stroke-linecap="round"/><path d="${hd}" fill="none" stroke="#4d6130" stroke-width="11" stroke-linecap="round"/><path d="${hd}" fill="none" stroke="#7d9150" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/>`);
+    } else if (dk === 'columns') {
+      const c = 10;
+      for (const [px, py] of [[g.x0 + c, g.y0 + c], [g.x1 - c, g.y0 + c], [g.x0 + c, g.y1 - c], [g.x1 - c, g.y1 - c]]) deco.push(`<circle cx="${r0(px)}" cy="${r0(py)}" r="5" fill="#e6dfcf" stroke="${INK}" stroke-width="1.2"/>`);
+    } else if (dk === 'lava') {
+      deco.push(`<ellipse cx="${r0(g.cx + g.w * .15)}" cy="${r0(g.cy - g.h * .15)}" rx="${r0(g.w * .14)}" ry="${r0(g.h * .1)}" fill="#e0662b" stroke="#7a1f0e" stroke-width="2"/>`);
+    } else if (dk === 'runes') {
+      const rr = Math.min(g.w, g.h) * .3;
+      deco.push(`<circle cx="${r0(g.cx)}" cy="${r0(g.cy - 4)}" r="${r0(rr)}" fill="none" stroke="#5b3d78" stroke-width="1.4" stroke-dasharray="3 2"/>`);
+    } else if (dk === 'crystals') {
+      for (let i = 0; i < 4; i++) { const tx = g.x0 + g.w * (.2 + R() * .6), ty = g.y0 + g.h * (.2 + R() * .5); deco.push(`<path d="M${r0(tx)} ${r0(ty)}l3-8 3 8z" fill="#b9e0e6" stroke="${INK}" stroke-width=".7"/>`); }
+    } else if (dk === 'mist') {
+      deco.push(`<path d="M${r0(g.x0 + 8)} ${r0(g.cy - 8)}q10-8 20 0t20 0M${r0(g.x0 + 14)} ${r0(g.cy + 6)}q10-8 20 0t20 0" fill="none" stroke="#fff" stroke-width="1.6" opacity=".55"/>`);
+    } else if (dk === 'timber') {
+      deco.push(`<path d="M${r0(g.x0 + 6)} ${r0(g.cy - 12)}h${r0(g.w - 12)}M${r0(g.x0 + 6)} ${r0(g.cy + 12)}h${r0(g.w - 12)}" stroke="#6b4a2a" stroke-width="4" opacity=".8"/>`);
+    } else if (dk === 'cracks') {
+      deco.push(`<path d="M${r0(g.x0 + 10)} ${r0(g.y0 + 14)}l12 8 6 14 14 4" fill="none" stroke="#7e9ba3" stroke-width="1"/>`);
+    } else if (dk === 'bolts') {
+      deco.push(`<path d="M${r0(g.x0 + 6)} ${r0(g.y0 + 6)}h${r0(g.w - 12)}" stroke="#5c5a55" stroke-width="2" stroke-dasharray="2 8"/>`);
+    }
+    if (g.fam === 'air') deco.push(`<path d="${g.d}" fill="#fff" fill-opacity=".12" stroke="${INK}" stroke-width="1.2" stroke-dasharray="4 4"/>`);
+  }
+  if (treeUsed) defs.push(`<g id="${id('tr')}"><circle cx="4" cy="5" r="13" fill="#000" opacity=".28"/><path d="M-11 0a5 5 0 0 1 4-8a5 5 0 0 1 8-3a5 5 0 0 1 9 4a5 5 0 0 1 0 9a5 5 0 0 1-7 6a5 5 0 0 1-9-1a5 5 0 0 1-5-7z" fill="#4a5a30" stroke="${INK}" stroke-width="1.2"/><path d="M-6-3a4 4 0 0 1 7-4a4 4 0 0 1 4 4" fill="none" stroke="#7d8f50" stroke-width="2.2" stroke-linecap="round"/><circle r="1.4" fill="${INK}" opacity=".6"/></g>`);
+  W(join(deco));
+
+  // --- blind rooms (visited in darkness)
+  for (const k of vis) {
+    if (!blind.has(k)) continue; const g = G[k]; if (!inView(g)) continue;
+    W(`<ellipse cx="${r0(g.cx)}" cy="${r0(g.cy)}" rx="${r0(g.w * .55)}" ry="${r0(g.h * .55)}" fill="#0b0907" opacity=".85" filter="url(#${id('b')})"/>`);
+  }
+
+  // --- stub markers, doors, stairs
+  const mark = []; let triUsed = false;
+  for (const {s, sp} of stubOut) {
+    const [ex, ey] = sp.end, v = sp.v, ang = Math.atan2(v[1], v[0]) * 180 / Math.PI;
+    triUsed = true;
+    mark.push(`<use href="#${id('tri')}" transform="translate(${r0(ex - v[0] * 8)} ${r0(ey - v[1] * 8)}) rotate(${r0(ang)})"/>`);
+    if (s.kind) doors.push({a: s.a, dir: s.dir, kind: s.kind});
+  }
+  for (const l of links) if (l.kind && DV[l.da] && inView(l.a)) doors.push({a: l.a, dir: l.da, kind: l.kind});
+  for (const dr of doors) {
+    if (!inView(dr.a)) continue;
+    const p = dr.a.anchor(dr.dir); if (!p) continue;
+    const v = p[2], x = p[0] + v[0] * 6, y = p[1] + v[1] * 6, ang = Math.atan2(v[1], v[0]) * 180 / Math.PI + 90;
+    const tf = `transform="translate(${r0(x)} ${r0(y)}) rotate(${r0(ang)})"`;
+    if (dr.kind === 'window') mark.push(`<g ${tf}><rect x="-11" y="-3" width="22" height="6" fill="#bcd3d3" stroke="${INK}" stroke-width="1.3"/><path d="M0-3v6" stroke="${INK}"/></g>`);
+    else if (dr.kind === 'grate') mark.push(`<g ${tf}><rect x="-10" y="-5" width="20" height="10" fill="#3b3934" stroke="${INK}" stroke-width="1.2"/><path d="M-6-5v10M-2-5v10M2-5v10M6-5v10" stroke="#9aa0a8" stroke-width="1.2"/></g>`);
+    else if (dr.kind === 'trap') mark.push(`<g ${tf}><rect x="-9" y="-9" width="18" height="18" fill="#7a5634" stroke="${INK}" stroke-width="1.4"/><path d="M-9 0h18" stroke="${INK}"/><circle cx="5" r="1.6" fill="${GOLD}"/></g>`);
+    else if (dr.kind === 'boarded' || dr.kind === 'nailed') mark.push(`<g ${tf}><rect x="-11" y="-4" width="22" height="8" fill="#7a5634" stroke="${INK}" stroke-width="1.3"/><path d="M-10-6l20 12M-10 6l20-12" stroke="#a8835a" stroke-width="2.4"/><path d="M-10-6l20 12M-10 6l20-12" stroke="${INK}" stroke-width=".6"/></g>`);
+    else if (dr.kind === 'arch') mark.push(`<g ${tf}><rect x="-9" y="-4" width="18" height="8" fill="#a8835a"/><path d="M-9-4v8M9-4v8" stroke="${INK}" stroke-width="2"/></g>`);
+    else mark.push(`<g ${tf}><rect x="-11" y="-3.5" width="22" height="7" fill="#8a5a2b" stroke="${INK}" stroke-width="1.3"/><circle cx="6" r="1.3" fill="${GOLD}"/></g>`);
+  }
+  // in-room stair glyphs (vertical exits to unseen places)
+  const corner = {u: [1, -1], d: [1, 1], in: [-1, 1], out: [-1, 1]};
+  const scount = {};
+  for (const s of stairs) {
+    if (!inView(s.a)) continue;
+    const c = corner[s.dir] || [-1, -1], n = scount[s.a.id + s.dir] = (scount[s.a.id + s.dir] || 0) + 1;
+    if (n > 1) continue;
+    const x = c[0] > 0 ? s.a.x1 - 13 : s.a.x0 + 13, y = c[1] > 0 ? s.a.y1 - 13 : s.a.y0 + 13;
+    const lbl = s.dir === 'u' ? 'up' : s.dir === 'd' ? 'down' : s.dir;
+    const steps = s.dir === 'u' ? 'M-6 5h12M-5 1h10M-4-3h8' : 'M-4 5h8M-5 1h10M-6-3h12';
+    if (s.kind === 'grate' || s.kind === 'trap') mark.push(`<g transform="translate(${r0(x)} ${r0(y)})"><rect x="-8" y="-8" width="16" height="16" fill="${s.kind === 'trap' ? '#7a5634' : '#3b3934'}" stroke="${INK}" stroke-width="1.3"/>${s.kind === 'grate' ? `<path d="M-4-8v16M0-8v16M4-8v16" stroke="#9aa0a8" stroke-width="1.2"/>` : `<path d="M-8 0h16" stroke="${INK}"/>`}<path d="M-4 12l4 5 4-5z" transform="${s.dir === 'u' ? 'rotate(180)' : ''}" fill="${GOLD}" stroke="${INK}" stroke-width=".8"/></g>`);
+    else mark.push(`<g transform="translate(${r0(x)} ${r0(y)})"><rect x="-8" y="-8" width="16" height="16" rx="1" fill="#a39b8b" stroke="${INK}" stroke-width="1.3"/><path d="${steps}" stroke="${INK}" stroke-width="1.6"/></g>`);
+    mark.push(`<text x="${r0(x)}" y="${r0(y + (c[1] > 0 ? -12 : 21))}" class="${id('s')}">${lbl}</text>`);
+  }
+  // vertical link labels
+  for (const {l} of stairC) {
+    if (!inView(l.a)) continue;
+    const p = l.a.anchor(l.da), v = p[2];
+    mark.push(`<text x="${r0(p[0] + v[0] * 22 + (v[0] ? 0 : 14))}" y="${r0(p[1] + v[1] * 22 + 4)}" class="${id('s')}">${l.vert === 'u' ? 'up' : 'down'}</text>`);
+  }
+  if (triUsed) defs.push(`<path id="${id('tri')}" d="M-6-7l11 7-11 7z" fill="${GOLD}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>`);
+  W(join(mark));
+
+  // --- items
+  const it = [], usedIcons = new Set();
+  for (const k of vis) {
+    const g = G[k]; if (!inView(g) || blind.has(k)) continue;
+    const list = (seen[k] || []).slice(0, 5); if (!list.length) continue;
+    const n = list.length, sp = Math.min(19, (g.w - 14) / n), y = g.cy - Math.min(14, g.h * .16), x0 = g.cx - sp * (n - 1) / 2;
+    list.forEach((nm, i) => {
+      const ic = n === 5 && i === 4 && (seen[k] || []).length > 5 ? null : iconFor(nm);
+      if (ic) { usedIcons.add(ic); it.push(`<use href="#${id('i' + ic)}" x="${r0(x0 + i * sp)}" y="${r0(y)}"/>`); }
+      else it.push(`<text x="${r0(x0 + i * sp)}" y="${r0(y + 4)}" class="${id('s')}">+${(seen[k] || []).length - 4}</text>`);
+    });
+  }
+  for (const ic of usedIcons) defs.push(`<g id="${id('i' + ic)}">${ICON[ic]}</g>`);
+  W(join(it));
+  W(`</g>`); // end reveal mask
+  {
+    const uses = allC + [tr ? 'TR' : '', wc ? 'WC' : ''].filter(Boolean).map(n => `<use href="#${id(n)}"/>`).join('');
+    defs[maskAt] = `<mask id="${id('m')}" maskUnits="userSpaceOnUse" x="${vx}" y="${vy}" width="${vw}" height="${vh}"><g fill="#fff" stroke="#fff" filter="url(#${id('fg')})">${join(mk)}${uses ? `<g fill="none" stroke-width="58" stroke-linecap="round">${uses}</g>` : ''}</g></mask>`;
+  }
+  W(routeSvg);
+
+  // --- player marker
+  if (hg) {
+    if (blind.has(here)) W(`<g transform="translate(${r0(hg.cx)} ${r0(hg.cy - 14)})"><circle cx="-4" r="1.6" fill="#e8d24a"/><circle cx="4" r="1.6" fill="#e8d24a"/></g>`);
+    else if (hg.fam !== 'open' && hg.fam !== 'water' && hg.fam !== 'air') W(`<path d="${hg.d}" fill="none" stroke="#f2c14e" stroke-width="3" opacity=".9"/>`);
+    const py = hg.cy + (hg.h > 60 ? hg.h * .08 : 2);
+    W(`<g transform="translate(${r0(hg.cx)} ${r0(py)})"><circle r="13" fill="#f2c14e" opacity=".55" filter="url(#${id('b')})"/><circle r="8.5" fill="#c9952b" stroke="${INK}" stroke-width="1.8"/><circle r="4.2" fill="#fff1c2" stroke="${INK}" stroke-width=".8"/></g>`);
+  }
+  // --- labels
+  const lab = [];
+  for (const k of vis) {
+    const g = G[k]; if (!inView(g)) continue;
+    const name = blind.has(k) ? 'Darkness' : (rooms[k].n || k);
+    const words = name.split(' '); let lines = [name];
+    if (name.length > 11 && words.length > 1) {
+      let best = 1, bd = 1e9;
+      for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(' ').length, b = words.slice(i).join(' ').length; if (Math.abs(a - b) < bd) { bd = Math.abs(a - b); best = i; } }
+      lines = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+    }
+    const ly = (k === here ? g.cy + 28 : g.cy + 16) + (lines.length > 1 ? -2 : 4);
+    const yy = Math.min(ly, g.y1 + 8);
+    lab.push(`<text x="${r0(g.cx)}" y="${r0(yy)}" class="${id('l')}">${lines.map((t, i) => `<tspan x="${r0(g.cx)}" dy="${i ? 13 : 0}">${esc(t)}</tspan>`).join('')}</text>`);
+  }
+  for (const [, s] of structs) if (s.n && opt.structLabels) lab.push(`<text x="${s.b[0] + s.b[2] / 2}" y="${s.b[1] - 8}" class="${id('l')}">${esc(s.n)}</text>`);
+  W(join(lab));
+  // vignette
+  defs.push(`<radialGradient id="${id('v')}"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>`);
+  W(`<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#${id('v')})"/>`);
+
+  const ls = Math.min(1.3, Math.max(1, sc * .6)), fs = f1(12.5 * ls), fss = f1(10 * ls);
+  const style = `<style>#${pre} text{font-family:"IM Fell English",Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;text-anchor:middle;paint-order:stroke;stroke-linejoin:round}#${pre} .${id('l')}{font-size:${fs}px;font-style:italic;font-weight:600;fill:${INK};stroke:${PARCH};stroke-width:3.2px}#${pre} .${id('s')}{font-size:${fss}px;font-weight:700;fill:#5a1f12;stroke:${PARCH};stroke-width:2.6px;letter-spacing:.5px}</style>`;
+  const svg = `<svg ${opt.xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}id="${pre}" viewBox="${vx} ${vy} ${vw} ${vh}" width="100%" style="display:block;border-radius:10px">${style}<defs>${defs.join('')}</defs>${out.join('')}</svg>`;
+  return {svg, view: [vx, vy, vw, vh], sheet};
+}
+
+const api = {render, T, ICON, iconFor, geom, C};
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ZMAP = api;
+})(typeof window !== 'undefined' ? window : this);

@@ -1,0 +1,7162 @@
+{
+"1": {
+"WEST-OF-HOUSE": {
+"id": "WEST-OF-HOUSE",
+"exits": {
+"in": {
+"to": "STONE-BARROW",
+"if": "WON-FLAG"
+},
+"n": {
+"to": "NORTH-OF-HOUSE"
+},
+"s": {
+"to": "SOUTH-OF-HOUSE"
+},
+"ne": {
+"to": "NORTH-OF-HOUSE"
+},
+"se": {
+"to": "SOUTH-OF-HOUSE"
+},
+"w": {
+"to": "FOREST-1"
+},
+"e": {
+"blocked": "The door is boarded and you can't remove the boards."
+},
+"sw": {
+"to": "STONE-BARROW",
+"if": "WON-FLAG"
+}
+},
+"name": "West of House",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"WHITE-HOUSE",
+"BOARD",
+"FOREST"
+]
+},
+"STONE-BARROW": {
+"id": "STONE-BARROW",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"ne": {
+"to": "WEST-OF-HOUSE"
+}
+},
+"name": "Stone Barrow",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+]
+},
+"NORTH-OF-HOUSE": {
+"id": "NORTH-OF-HOUSE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"sw": {
+"to": "WEST-OF-HOUSE"
+},
+"se": {
+"to": "EAST-OF-HOUSE"
+},
+"w": {
+"to": "WEST-OF-HOUSE"
+},
+"e": {
+"to": "EAST-OF-HOUSE"
+},
+"n": {
+"to": "PATH"
+},
+"s": {
+"blocked": "The windows are all boarded."
+}
+},
+"name": "North of House",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"BOARDED-WINDOW",
+"BOARD",
+"WHITE-HOUSE",
+"FOREST"
+]
+},
+"SOUTH-OF-HOUSE": {
+"id": "SOUTH-OF-HOUSE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "WEST-OF-HOUSE"
+},
+"e": {
+"to": "EAST-OF-HOUSE"
+},
+"ne": {
+"to": "EAST-OF-HOUSE"
+},
+"nw": {
+"to": "WEST-OF-HOUSE"
+},
+"s": {
+"to": "FOREST-3"
+},
+"n": {
+"blocked": "The windows are all boarded."
+}
+},
+"name": "South of House",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"BOARDED-WINDOW",
+"BOARD",
+"WHITE-HOUSE",
+"FOREST"
+]
+},
+"EAST-OF-HOUSE": {
+"id": "EAST-OF-HOUSE",
+"exits": {
+"in": {
+"to": "KITCHEN",
+"if": "KITCHEN-WINDOW",
+"door": true
+},
+"n": {
+"to": "NORTH-OF-HOUSE"
+},
+"s": {
+"to": "SOUTH-OF-HOUSE"
+},
+"sw": {
+"to": "SOUTH-OF-HOUSE"
+},
+"nw": {
+"to": "NORTH-OF-HOUSE"
+},
+"e": {
+"to": "CLEARING"
+},
+"w": {
+"to": "KITCHEN",
+"if": "KITCHEN-WINDOW",
+"door": true
+}
+},
+"name": "Behind House",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"WHITE-HOUSE",
+"KITCHEN-WINDOW",
+"FOREST"
+]
+},
+"FOREST-1": {
+"id": "FOREST-1",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "There is no tree here suitable for climbing."
+},
+"n": {
+"to": "GRATING-CLEARING"
+},
+"e": {
+"to": "PATH"
+},
+"s": {
+"to": "FOREST-3"
+},
+"w": {
+"blocked": "You would need a machete to go further west."
+}
+},
+"name": "Forest",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"TREE",
+"SONGBIRD",
+"WHITE-HOUSE",
+"FOREST"
+]
+},
+"FOREST-2": {
+"id": "FOREST-2",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "There is no tree here suitable for climbing."
+},
+"n": {
+"blocked": "The forest becomes impenetrable to the north."
+},
+"e": {
+"to": "MOUNTAINS"
+},
+"s": {
+"to": "CLEARING"
+},
+"w": {
+"to": "PATH"
+}
+},
+"name": "Forest",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"TREE",
+"SONGBIRD",
+"WHITE-HOUSE",
+"FOREST"
+]
+},
+"MOUNTAINS": {
+"id": "MOUNTAINS",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "The mountains are impassable."
+},
+"n": {
+"to": "FOREST-2"
+},
+"e": {
+"blocked": "The mountains are impassable."
+},
+"s": {
+"to": "FOREST-2"
+},
+"w": {
+"to": "FOREST-2"
+}
+},
+"name": "Forest",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"TREE",
+"WHITE-HOUSE"
+]
+},
+"FOREST-3": {
+"id": "FOREST-3",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "There is no tree here suitable for climbing."
+},
+"n": {
+"to": "CLEARING"
+},
+"e": {
+"blocked": "The rank undergrowth prevents eastward movement."
+},
+"s": {
+"blocked": "Storm-tossed trees block your way."
+},
+"w": {
+"to": "FOREST-1"
+},
+"nw": {
+"to": "SOUTH-OF-HOUSE"
+}
+},
+"name": "Forest",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"TREE",
+"SONGBIRD",
+"WHITE-HOUSE",
+"FOREST"
+]
+},
+"PATH": {
+"id": "PATH",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"to": "UP-A-TREE"
+},
+"n": {
+"to": "GRATING-CLEARING"
+},
+"e": {
+"to": "FOREST-2"
+},
+"s": {
+"to": "NORTH-OF-HOUSE"
+},
+"w": {
+"to": "FOREST-1"
+}
+},
+"name": "Forest Path",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"TREE",
+"SONGBIRD",
+"WHITE-HOUSE",
+"FOREST"
+]
+},
+"UP-A-TREE": {
+"id": "UP-A-TREE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"to": "PATH"
+},
+"u": {
+"blocked": "You cannot climb any higher."
+}
+},
+"name": "Up a Tree",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"TREE",
+"FOREST",
+"SONGBIRD",
+"WHITE-HOUSE"
+]
+},
+"GRATING-CLEARING": {
+"id": "GRATING-CLEARING",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"blocked": "The forest becomes impenetrable to the north."
+},
+"e": {
+"to": "FOREST-2"
+},
+"w": {
+"to": "FOREST-1"
+},
+"s": {
+"to": "PATH"
+},
+"d": {
+"per": "GRATING-EXIT"
+}
+},
+"name": "Clearing",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"WHITE-HOUSE",
+"GRATE"
+]
+},
+"CLEARING": {
+"id": "CLEARING",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "There is no tree here suitable for climbing."
+},
+"e": {
+"to": "CANYON-VIEW"
+},
+"n": {
+"to": "FOREST-2"
+},
+"s": {
+"to": "FOREST-3"
+},
+"w": {
+"to": "EAST-OF-HOUSE"
+}
+},
+"name": "Clearing",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"TREE",
+"SONGBIRD",
+"WHITE-HOUSE",
+"FOREST"
+]
+},
+"KITCHEN": {
+"id": "KITCHEN",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "EAST-OF-HOUSE",
+"if": "KITCHEN-WINDOW",
+"door": true
+},
+"w": {
+"to": "LIVING-ROOM"
+},
+"out": {
+"to": "EAST-OF-HOUSE",
+"if": "KITCHEN-WINDOW",
+"door": true
+},
+"u": {
+"to": "ATTIC"
+},
+"d": {
+"to": "STUDIO",
+"if": "FALSE-FLAG",
+"else": true
+}
+},
+"name": "Kitchen",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"KITCHEN-WINDOW",
+"CHIMNEY",
+"STAIRS"
+]
+},
+"ATTIC": {
+"id": "ATTIC",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"to": "KITCHEN"
+}
+},
+"name": "Attic",
+"flags": [
+"RLANDBIT",
+"SACREDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"LIVING-ROOM": {
+"id": "LIVING-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "KITCHEN"
+},
+"w": {
+"to": "STRANGE-PASSAGE",
+"if": "MAGIC-FLAG",
+"else": true
+},
+"d": {
+"per": "TRAP-DOOR-EXIT"
+}
+},
+"name": "Living Room",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"CELLAR": {
+"id": "CELLAR",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "TROLL-ROOM"
+},
+"s": {
+"to": "EAST-OF-CHASM"
+},
+"u": {
+"to": "LIVING-ROOM",
+"if": "TRAP-DOOR",
+"door": true
+},
+"w": {
+"blocked": "You try to ascend the ramp, but it is impossible, and you sl"
+}
+},
+"name": "Cellar",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"TRAP-DOOR",
+"SLIDE",
+"STAIRS"
+]
+},
+"TROLL-ROOM": {
+"id": "TROLL-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "CELLAR"
+},
+"e": {
+"to": "EW-PASSAGE",
+"if": "TROLL-FLAG",
+"else": true
+},
+"w": {
+"to": "MAZE-1",
+"if": "TROLL-FLAG",
+"else": true
+}
+},
+"name": "The Troll Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"EAST-OF-CHASM": {
+"id": "EAST-OF-CHASM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "CELLAR"
+},
+"e": {
+"to": "GALLERY"
+},
+"d": {
+"blocked": "The chasm probably leads straight to the infernal regions."
+}
+},
+"name": "East of Chasm",
+"flags": [
+"RLANDBIT"
+]
+},
+"GALLERY": {
+"id": "GALLERY",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "EAST-OF-CHASM"
+},
+"n": {
+"to": "STUDIO"
+}
+},
+"name": "Gallery",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"STUDIO": {
+"id": "STUDIO",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "GALLERY"
+},
+"u": {
+"per": "UP-CHIMNEY-FUNCTION"
+}
+},
+"name": "Studio",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"CHIMNEY"
+]
+},
+"MAZE-1": {
+"id": "MAZE-1",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "TROLL-ROOM"
+},
+"n": {
+"to": "MAZE-1"
+},
+"s": {
+"to": "MAZE-2"
+},
+"w": {
+"to": "MAZE-4"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"MAZE-2": {
+"id": "MAZE-2",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "MAZE-1"
+},
+"d": {
+"per": "MAZE-DIODES"
+},
+"e": {
+"to": "MAZE-3"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"MAZE-3": {
+"id": "MAZE-3",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "MAZE-2"
+},
+"n": {
+"to": "MAZE-4"
+},
+"u": {
+"to": "MAZE-5"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"MAZE-4": {
+"id": "MAZE-4",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "MAZE-3"
+},
+"n": {
+"to": "MAZE-1"
+},
+"e": {
+"to": "DEAD-END-1"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"DEAD-END-1": {
+"id": "DEAD-END-1",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "MAZE-4"
+}
+},
+"name": "Dead End",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"MAZE-5": {
+"id": "MAZE-5",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "DEAD-END-2"
+},
+"n": {
+"to": "MAZE-3"
+},
+"sw": {
+"to": "MAZE-6"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"DEAD-END-2": {
+"id": "DEAD-END-2",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "MAZE-5"
+}
+},
+"name": "Dead End",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"MAZE-6": {
+"id": "MAZE-6",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"to": "MAZE-5"
+},
+"e": {
+"to": "MAZE-7"
+},
+"w": {
+"to": "MAZE-6"
+},
+"u": {
+"to": "MAZE-9"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"MAZE-7": {
+"id": "MAZE-7",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"to": "MAZE-14"
+},
+"w": {
+"to": "MAZE-6"
+},
+"d": {
+"per": "MAZE-DIODES"
+},
+"e": {
+"to": "MAZE-8"
+},
+"s": {
+"to": "MAZE-15"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"MAZE-8": {
+"id": "MAZE-8",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"ne": {
+"to": "MAZE-7"
+},
+"w": {
+"to": "MAZE-8"
+},
+"se": {
+"to": "DEAD-END-3"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"DEAD-END-3": {
+"id": "DEAD-END-3",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "MAZE-8"
+}
+},
+"name": "Dead End",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"MAZE-9": {
+"id": "MAZE-9",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "MAZE-6"
+},
+"d": {
+"per": "MAZE-DIODES"
+},
+"e": {
+"to": "MAZE-10"
+},
+"s": {
+"to": "MAZE-13"
+},
+"w": {
+"to": "MAZE-12"
+},
+"nw": {
+"to": "MAZE-9"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"MAZE-10": {
+"id": "MAZE-10",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "MAZE-9"
+},
+"w": {
+"to": "MAZE-13"
+},
+"u": {
+"to": "MAZE-11"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"MAZE-11": {
+"id": "MAZE-11",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"ne": {
+"to": "GRATING-ROOM"
+},
+"d": {
+"to": "MAZE-10"
+},
+"nw": {
+"to": "MAZE-13"
+},
+"sw": {
+"to": "MAZE-12"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"GRATING-ROOM": {
+"id": "GRATING-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"sw": {
+"to": "MAZE-11"
+},
+"u": {
+"to": "GRATING-CLEARING",
+"if": "GRATE",
+"door": true,
+"else": true
+}
+},
+"name": "Grating Room",
+"globals": [
+"GRATE"
+],
+"flags": [
+"RLANDBIT"
+]
+},
+"MAZE-12": {
+"id": "MAZE-12",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"per": "MAZE-DIODES"
+},
+"sw": {
+"to": "MAZE-11"
+},
+"e": {
+"to": "MAZE-13"
+},
+"u": {
+"to": "MAZE-9"
+},
+"n": {
+"to": "DEAD-END-4"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"DEAD-END-4": {
+"id": "DEAD-END-4",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "MAZE-12"
+}
+},
+"name": "Dead End",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"MAZE-13": {
+"id": "MAZE-13",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "MAZE-9"
+},
+"d": {
+"to": "MAZE-12"
+},
+"s": {
+"to": "MAZE-10"
+},
+"w": {
+"to": "MAZE-11"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"MAZE-14": {
+"id": "MAZE-14",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "MAZE-15"
+},
+"nw": {
+"to": "MAZE-14"
+},
+"ne": {
+"to": "MAZE-7"
+},
+"s": {
+"to": "MAZE-7"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"MAZE-15": {
+"id": "MAZE-15",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "MAZE-14"
+},
+"s": {
+"to": "MAZE-7"
+},
+"se": {
+"to": "CYCLOPS-ROOM"
+}
+},
+"name": "Maze",
+"flags": [
+"RLANDBIT",
+"MAZEBIT"
+]
+},
+"CYCLOPS-ROOM": {
+"id": "CYCLOPS-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"nw": {
+"to": "MAZE-15"
+},
+"e": {
+"to": "STRANGE-PASSAGE",
+"if": "MAGIC-FLAG",
+"else": true
+},
+"u": {
+"to": "TREASURE-ROOM",
+"if": "CYCLOPS-FLAG",
+"else": true
+}
+},
+"name": "Cyclops Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"STRANGE-PASSAGE": {
+"id": "STRANGE-PASSAGE",
+"exits": {
+"in": {
+"to": "CYCLOPS-ROOM"
+},
+"w": {
+"to": "CYCLOPS-ROOM"
+},
+"e": {
+"to": "LIVING-ROOM"
+}
+},
+"name": "Strange Passage",
+"flags": [
+"RLANDBIT"
+]
+},
+"TREASURE-ROOM": {
+"id": "TREASURE-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"to": "CYCLOPS-ROOM"
+}
+},
+"name": "Treasure Room",
+"flags": [
+"RLANDBIT",
+";\"CANT-HAVE-ONBIT\""
+],
+"globals": [
+"STAIRS"
+]
+},
+"RESERVOIR-SOUTH": {
+"id": "RESERVOIR-SOUTH",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"se": {
+"to": "DEEP-CANYON"
+},
+"sw": {
+"to": "CHASM-ROOM"
+},
+"e": {
+"to": "DAM-ROOM"
+},
+"w": {
+"to": "STREAM-VIEW"
+},
+"n": {
+"to": "RESERVOIR",
+"if": "LOW-TIDE",
+"else": true
+}
+},
+"name": "Reservoir South",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"GLOBAL-WATER"
+]
+},
+"RESERVOIR": {
+"id": "RESERVOIR",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "RESERVOIR-NORTH"
+},
+"s": {
+"to": "RESERVOIR-SOUTH"
+},
+"u": {
+"to": "IN-STREAM"
+},
+"w": {
+"to": "IN-STREAM"
+},
+"d": {
+"blocked": "The dam blocks your way."
+}
+},
+"name": "Reservoir",
+"flags": [
+"NONLANDBIT"
+],
+"globals": [
+"GLOBAL-WATER"
+]
+},
+"RESERVOIR-NORTH": {
+"id": "RESERVOIR-NORTH",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "ATLANTIS-ROOM"
+},
+"s": {
+"to": "RESERVOIR",
+"if": "LOW-TIDE",
+"else": true
+}
+},
+"name": "Reservoir North",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"STAIRS"
+]
+},
+"STREAM-VIEW": {
+"id": "STREAM-VIEW",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "RESERVOIR-SOUTH"
+},
+"w": {
+"blocked": "The stream emerges from a spot too small for you to enter."
+}
+},
+"name": "Stream View",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"GLOBAL-WATER"
+]
+},
+"IN-STREAM": {
+"id": "IN-STREAM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "The channel is too narrow."
+},
+"w": {
+"blocked": "The channel is too narrow."
+},
+"land": {
+"to": "STREAM-VIEW"
+},
+"d": {
+"to": "RESERVOIR"
+},
+"e": {
+"to": "RESERVOIR"
+}
+},
+"name": "Stream",
+"flags": [
+"NONLANDBIT"
+],
+"globals": [
+"GLOBAL-WATER"
+]
+},
+"MIRROR-ROOM-1": {
+"id": "MIRROR-ROOM-1",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "COLD-PASSAGE"
+},
+"w": {
+"to": "TWISTING-PASSAGE"
+},
+"e": {
+"to": "SMALL-CAVE"
+}
+},
+"name": "Mirror Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"MIRROR-ROOM-2": {
+"id": "MIRROR-ROOM-2",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "WINDING-PASSAGE"
+},
+"n": {
+"to": "NARROW-PASSAGE"
+},
+"e": {
+"to": "TINY-CAVE"
+}
+},
+"name": "Mirror Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"SMALL-CAVE": {
+"id": "SMALL-CAVE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "MIRROR-ROOM-1"
+},
+"d": {
+"to": "ATLANTIS-ROOM"
+},
+"s": {
+"to": "ATLANTIS-ROOM"
+},
+"w": {
+"to": "TWISTING-PASSAGE"
+}
+},
+"name": "Cave",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"TINY-CAVE": {
+"id": "TINY-CAVE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "MIRROR-ROOM-2"
+},
+"w": {
+"to": "WINDING-PASSAGE"
+},
+"d": {
+"to": "ENTRANCE-TO-HADES"
+}
+},
+"name": "Cave",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"COLD-PASSAGE": {
+"id": "COLD-PASSAGE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "MIRROR-ROOM-1"
+},
+"w": {
+"to": "SLIDE-ROOM"
+}
+},
+"name": "Cold Passage",
+"flags": [
+"RLANDBIT"
+]
+},
+"NARROW-PASSAGE": {
+"id": "NARROW-PASSAGE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "ROUND-ROOM"
+},
+"s": {
+"to": "MIRROR-ROOM-2"
+}
+},
+"name": "Narrow Passage",
+"flags": [
+"RLANDBIT"
+]
+},
+"WINDING-PASSAGE": {
+"id": "WINDING-PASSAGE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "MIRROR-ROOM-2"
+},
+"e": {
+"to": "TINY-CAVE"
+}
+},
+"name": "Winding Passage",
+"flags": [
+"RLANDBIT"
+]
+},
+"TWISTING-PASSAGE": {
+"id": "TWISTING-PASSAGE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "MIRROR-ROOM-1"
+},
+"e": {
+"to": "SMALL-CAVE"
+}
+},
+"name": "Twisting Passage",
+"flags": [
+"RLANDBIT"
+]
+},
+"ATLANTIS-ROOM": {
+"id": "ATLANTIS-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"to": "SMALL-CAVE"
+},
+"s": {
+"to": "RESERVOIR-NORTH"
+}
+},
+"name": "Atlantis Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"EW-PASSAGE": {
+"id": "EW-PASSAGE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "ROUND-ROOM"
+},
+"w": {
+"to": "TROLL-ROOM"
+},
+"d": {
+"to": "CHASM-ROOM"
+},
+"n": {
+"to": "CHASM-ROOM"
+}
+},
+"name": "East-West Passage",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"ROUND-ROOM": {
+"id": "ROUND-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "LOUD-ROOM"
+},
+"w": {
+"to": "EW-PASSAGE"
+},
+"n": {
+"to": "NS-PASSAGE"
+},
+"s": {
+"to": "NARROW-PASSAGE"
+},
+"se": {
+"to": "ENGRAVINGS-CAVE"
+}
+},
+"name": "Round Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"DEEP-CANYON": {
+"id": "DEEP-CANYON",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"nw": {
+"to": "RESERVOIR-SOUTH"
+},
+"e": {
+"to": "DAM-ROOM"
+},
+"sw": {
+"to": "NS-PASSAGE"
+},
+"d": {
+"to": "LOUD-ROOM"
+}
+},
+"name": "Deep Canyon",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"DAMP-CAVE": {
+"id": "DAMP-CAVE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "LOUD-ROOM"
+},
+"e": {
+"to": "WHITE-CLIFFS-NORTH"
+},
+"s": {
+"blocked": "It is too narrow for most insects."
+}
+},
+"name": "Damp Cave",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"CRACK"
+]
+},
+"LOUD-ROOM": {
+"id": "LOUD-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "DAMP-CAVE"
+},
+"w": {
+"to": "ROUND-ROOM"
+},
+"u": {
+"to": "DEEP-CANYON"
+}
+},
+"name": "Loud Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"NS-PASSAGE": {
+"id": "NS-PASSAGE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "CHASM-ROOM"
+},
+"ne": {
+"to": "DEEP-CANYON"
+},
+"s": {
+"to": "ROUND-ROOM"
+}
+},
+"name": "North-South Passage",
+"flags": [
+"RLANDBIT"
+]
+},
+"CHASM-ROOM": {
+"id": "CHASM-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"ne": {
+"to": "RESERVOIR-SOUTH"
+},
+"sw": {
+"to": "EW-PASSAGE"
+},
+"u": {
+"to": "EW-PASSAGE"
+},
+"s": {
+"to": "NS-PASSAGE"
+},
+"d": {
+"blocked": "Are you out of your mind?"
+}
+},
+"name": "Chasm",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"CRACK",
+"STAIRS"
+]
+},
+"ENTRANCE-TO-HADES": {
+"id": "ENTRANCE-TO-HADES",
+"exits": {
+"in": {
+"to": "LAND-OF-LIVING-DEAD",
+"if": "LLD-FLAG",
+"else": true
+},
+"u": {
+"to": "TINY-CAVE"
+},
+"s": {
+"to": "LAND-OF-LIVING-DEAD",
+"if": "LLD-FLAG",
+"else": true
+}
+},
+"name": "Entrance to Hades",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"BODIES"
+]
+},
+"LAND-OF-LIVING-DEAD": {
+"id": "LAND-OF-LIVING-DEAD",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"out": {
+"to": "ENTRANCE-TO-HADES"
+},
+"n": {
+"to": "ENTRANCE-TO-HADES"
+}
+},
+"name": "Land of the Dead",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"BODIES"
+]
+},
+"ENGRAVINGS-CAVE": {
+"id": "ENGRAVINGS-CAVE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"nw": {
+"to": "ROUND-ROOM"
+},
+"e": {
+"to": "DOME-ROOM"
+}
+},
+"name": "Engravings Cave",
+"flags": [
+"RLANDBIT"
+]
+},
+"EGYPT-ROOM": {
+"id": "EGYPT-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "NORTH-TEMPLE"
+},
+"u": {
+"to": "NORTH-TEMPLE"
+}
+},
+"name": "Egyptian Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"DOME-ROOM": {
+"id": "DOME-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "ENGRAVINGS-CAVE"
+},
+"d": {
+"to": "TORCH-ROOM",
+"if": "DOME-FLAG",
+"else": true
+}
+},
+"name": "Dome Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"TORCH-ROOM": {
+"id": "TORCH-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "You cannot reach the rope."
+},
+"s": {
+"to": "NORTH-TEMPLE"
+},
+"d": {
+"to": "NORTH-TEMPLE"
+}
+},
+"name": "Torch Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"NORTH-TEMPLE": {
+"id": "NORTH-TEMPLE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"to": "EGYPT-ROOM"
+},
+"e": {
+"to": "EGYPT-ROOM"
+},
+"n": {
+"to": "TORCH-ROOM"
+},
+"out": {
+"to": "TORCH-ROOM"
+},
+"u": {
+"to": "TORCH-ROOM"
+},
+"s": {
+"to": "SOUTH-TEMPLE"
+}
+},
+"name": "Temple",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"SOUTH-TEMPLE": {
+"id": "SOUTH-TEMPLE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "NORTH-TEMPLE"
+},
+"d": {
+"to": "TINY-CAVE",
+"if": "COFFIN-CURE",
+"else": true
+}
+},
+"name": "Altar",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+]
+},
+"DAM-ROOM": {
+"id": "DAM-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "DEEP-CANYON"
+},
+"d": {
+"to": "DAM-BASE"
+},
+"e": {
+"to": "DAM-BASE"
+},
+"n": {
+"to": "DAM-LOBBY"
+},
+"w": {
+"to": "RESERVOIR-SOUTH"
+}
+},
+"name": "Dam",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-WATER"
+]
+},
+"DAM-LOBBY": {
+"id": "DAM-LOBBY",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "DAM-ROOM"
+},
+"n": {
+"to": "MAINTENANCE-ROOM"
+},
+"e": {
+"to": "MAINTENANCE-ROOM"
+}
+},
+"name": "Dam Lobby",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"MAINTENANCE-ROOM": {
+"id": "MAINTENANCE-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "DAM-LOBBY"
+},
+"w": {
+"to": "DAM-LOBBY"
+}
+},
+"name": "Maintenance Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"DAM-BASE": {
+"id": "DAM-BASE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "DAM-ROOM"
+},
+"u": {
+"to": "DAM-ROOM"
+}
+},
+"name": "Dam Base",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"RIVER"
+]
+},
+"RIVER-1": {
+"id": "RIVER-1",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "You cannot go upstream due to strong currents."
+},
+"w": {
+"to": "DAM-BASE"
+},
+"land": {
+"to": "DAM-BASE"
+},
+"d": {
+"to": "RIVER-2"
+},
+"e": {
+"blocked": "The White Cliffs prevent your landing here."
+}
+},
+"name": "Frigid River",
+"flags": [
+"NONLANDBIT",
+"SACREDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"RIVER"
+]
+},
+"RIVER-2": {
+"id": "RIVER-2",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "You cannot go upstream due to strong currents."
+},
+"d": {
+"to": "RIVER-3"
+},
+"land": {
+"blocked": "There is no safe landing spot here."
+},
+"e": {
+"blocked": "The White Cliffs prevent your landing here."
+},
+"w": {
+"blocked": "Just in time you steer away from the rocks."
+}
+},
+"name": "Frigid River",
+"flags": [
+"NONLANDBIT",
+"SACREDBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"RIVER"
+]
+},
+"RIVER-3": {
+"id": "RIVER-3",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "You cannot go upstream due to strong currents."
+},
+"d": {
+"to": "RIVER-4"
+},
+"land": {
+"to": "WHITE-CLIFFS-NORTH"
+},
+"w": {
+"to": "WHITE-CLIFFS-NORTH"
+}
+},
+"name": "Frigid River",
+"flags": [
+"NONLANDBIT",
+"SACREDBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"RIVER"
+]
+},
+"WHITE-CLIFFS-NORTH": {
+"id": "WHITE-CLIFFS-NORTH",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "WHITE-CLIFFS-SOUTH",
+"if": "DEFLATE",
+"else": true
+},
+"w": {
+"to": "DAMP-CAVE",
+"if": "DEFLATE",
+"else": true
+}
+},
+"name": "White Cliffs Beach",
+"flags": [
+"RLANDBIT",
+"SACREDBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"WHITE-CLIFF",
+"RIVER"
+]
+},
+"WHITE-CLIFFS-SOUTH": {
+"id": "WHITE-CLIFFS-SOUTH",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "WHITE-CLIFFS-NORTH",
+"if": "DEFLATE",
+"else": true
+}
+},
+"name": "White Cliffs Beach",
+"flags": [
+"RLANDBIT",
+"SACREDBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"WHITE-CLIFF",
+"RIVER"
+]
+},
+"RIVER-4": {
+"id": "RIVER-4",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "You cannot go upstream due to strong currents."
+},
+"d": {
+"to": "RIVER-5"
+},
+"land": {
+"blocked": "You can land either to the east or the west."
+},
+"w": {
+"to": "WHITE-CLIFFS-SOUTH"
+},
+"e": {
+"to": "SANDY-BEACH"
+}
+},
+"name": "Frigid River",
+"flags": [
+"NONLANDBIT",
+"SACREDBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"RIVER"
+]
+},
+"RIVER-5": {
+"id": "RIVER-5",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "You cannot go upstream due to strong currents."
+},
+"e": {
+"to": "SHORE"
+},
+"land": {
+"to": "SHORE"
+}
+},
+"name": "Frigid River",
+"flags": [
+"NONLANDBIT",
+"SACREDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"RIVER"
+]
+},
+"SHORE": {
+"id": "SHORE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "SANDY-BEACH"
+},
+"s": {
+"to": "ARAGAIN-FALLS"
+}
+},
+"name": "Shore",
+"flags": [
+"RLANDBIT",
+"SACREDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"RIVER"
+]
+},
+"SANDY-BEACH": {
+"id": "SANDY-BEACH",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"ne": {
+"to": "SANDY-CAVE"
+},
+"s": {
+"to": "SHORE"
+}
+},
+"name": "Sandy Beach",
+"flags": [
+"RLANDBIT",
+"SACREDBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"RIVER"
+]
+},
+"SANDY-CAVE": {
+"id": "SANDY-CAVE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"sw": {
+"to": "SANDY-BEACH"
+}
+},
+"name": "Sandy Cave",
+"flags": [
+"RLANDBIT"
+]
+},
+"ARAGAIN-FALLS": {
+"id": "ARAGAIN-FALLS",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "ON-RAINBOW",
+"if": "RAINBOW-FLAG"
+},
+"d": {
+"blocked": "It's a long way..."
+},
+"n": {
+"to": "SHORE"
+},
+"u": {
+"to": "ON-RAINBOW",
+"if": "RAINBOW-FLAG"
+}
+},
+"name": "Aragain Falls",
+"flags": [
+"RLANDBIT",
+"SACREDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"RIVER",
+"RAINBOW"
+]
+},
+"ON-RAINBOW": {
+"id": "ON-RAINBOW",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "END-OF-RAINBOW"
+},
+"e": {
+"to": "ARAGAIN-FALLS"
+}
+},
+"name": "On the Rainbow",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"RAINBOW"
+]
+},
+"END-OF-RAINBOW": {
+"id": "END-OF-RAINBOW",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"to": "ON-RAINBOW",
+"if": "RAINBOW-FLAG"
+},
+"ne": {
+"to": "ON-RAINBOW",
+"if": "RAINBOW-FLAG"
+},
+"e": {
+"to": "ON-RAINBOW",
+"if": "RAINBOW-FLAG"
+},
+"sw": {
+"to": "CANYON-BOTTOM"
+}
+},
+"name": "End of Rainbow",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"RAINBOW",
+"RIVER"
+]
+},
+"CANYON-BOTTOM": {
+"id": "CANYON-BOTTOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"to": "CLIFF-MIDDLE"
+},
+"n": {
+"to": "END-OF-RAINBOW"
+}
+},
+"name": "Canyon Bottom",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"CLIMBABLE-CLIFF",
+"RIVER"
+]
+},
+"CLIFF-MIDDLE": {
+"id": "CLIFF-MIDDLE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"to": "CANYON-VIEW"
+},
+"d": {
+"to": "CANYON-BOTTOM"
+}
+},
+"name": "Rocky Ledge",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"CLIMBABLE-CLIFF",
+"RIVER"
+]
+},
+"CANYON-VIEW": {
+"id": "CANYON-VIEW",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "CLIFF-MIDDLE"
+},
+"d": {
+"to": "CLIFF-MIDDLE"
+},
+"nw": {
+"to": "CLEARING"
+},
+"w": {
+"to": "FOREST-3"
+},
+"s": {
+"blocked": "Storm-tossed trees block your way."
+}
+},
+"name": "Canyon View",
+"flags": [
+"RLANDBIT",
+"ONBIT",
+"SACREDBIT"
+],
+"globals": [
+"CLIMBABLE-CLIFF",
+"RIVER",
+"RAINBOW"
+]
+},
+"MINE-ENTRANCE": {
+"id": "MINE-ENTRANCE",
+"exits": {
+"in": {
+"to": "SQUEEKY-ROOM"
+},
+"s": {
+"to": "SLIDE-ROOM"
+},
+"w": {
+"to": "SQUEEKY-ROOM"
+}
+},
+"name": "Mine Entrance",
+"flags": [
+"RLANDBIT"
+]
+},
+"SQUEEKY-ROOM": {
+"id": "SQUEEKY-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "BAT-ROOM"
+},
+"e": {
+"to": "MINE-ENTRANCE"
+}
+},
+"name": "Squeaky Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"BAT-ROOM": {
+"id": "BAT-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "SQUEEKY-ROOM"
+},
+"e": {
+"to": "SHAFT-ROOM"
+}
+},
+"name": "Bat Room",
+"flags": [
+"RLANDBIT",
+"SACREDBIT"
+]
+},
+"SHAFT-ROOM": {
+"id": "SHAFT-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"blocked": "You wouldn't fit and would die if you could."
+},
+"w": {
+"to": "BAT-ROOM"
+},
+"n": {
+"to": "SMELLY-ROOM"
+}
+},
+"name": "Shaft Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"SMELLY-ROOM": {
+"id": "SMELLY-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"to": "GAS-ROOM"
+},
+"s": {
+"to": "SHAFT-ROOM"
+}
+},
+"name": "Smelly Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"GAS-ROOM": {
+"id": "GAS-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"to": "SMELLY-ROOM"
+},
+"e": {
+"to": "MINE-1"
+}
+},
+"name": "Gas Room",
+"flags": [
+"RLANDBIT",
+"SACREDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"LADDER-TOP": {
+"id": "LADDER-TOP",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"to": "LADDER-BOTTOM"
+},
+"u": {
+"to": "MINE-4"
+}
+},
+"name": "Ladder Top",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"LADDER",
+"STAIRS"
+]
+},
+"LADDER-BOTTOM": {
+"id": "LADDER-BOTTOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "DEAD-END-5"
+},
+"w": {
+"to": "TIMBER-ROOM"
+},
+"u": {
+"to": "LADDER-TOP"
+}
+},
+"name": "Ladder Bottom",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"LADDER"
+]
+},
+"DEAD-END-5": {
+"id": "DEAD-END-5",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "LADDER-BOTTOM"
+}
+},
+"name": "Dead End",
+"flags": [
+"RLANDBIT"
+]
+},
+"TIMBER-ROOM": {
+"id": "TIMBER-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "LADDER-BOTTOM"
+},
+"w": {
+"to": "LOWER-SHAFT",
+"if": "EMPTY-HANDED",
+"else": true
+}
+},
+"name": "Timber Room",
+"flags": [
+"RLANDBIT",
+"SACREDBIT"
+]
+},
+"LOWER-SHAFT": {
+"id": "LOWER-SHAFT",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "MACHINE-ROOM"
+},
+"out": {
+"to": "TIMBER-ROOM",
+"if": "EMPTY-HANDED",
+"else": true
+},
+"e": {
+"to": "TIMBER-ROOM",
+"if": "EMPTY-HANDED",
+"else": true
+}
+},
+"name": "Drafty Room",
+"flags": [
+"RLANDBIT",
+"SACREDBIT"
+]
+},
+"MACHINE-ROOM": {
+"id": "MACHINE-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "LOWER-SHAFT"
+}
+},
+"name": "Machine Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"MINE-1": {
+"id": "MINE-1",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "GAS-ROOM"
+},
+"e": {
+"to": "MINE-1"
+},
+"ne": {
+"to": "MINE-2"
+}
+},
+"name": "Coal Mine",
+"flags": [
+"RLANDBIT"
+]
+},
+"MINE-2": {
+"id": "MINE-2",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "MINE-2"
+},
+"s": {
+"to": "MINE-1"
+},
+"se": {
+"to": "MINE-3"
+}
+},
+"name": "Coal Mine",
+"flags": [
+"RLANDBIT"
+]
+},
+"MINE-3": {
+"id": "MINE-3",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "MINE-3"
+},
+"sw": {
+"to": "MINE-4"
+},
+"e": {
+"to": "MINE-2"
+}
+},
+"name": "Coal Mine",
+"flags": [
+"RLANDBIT"
+]
+},
+"MINE-4": {
+"id": "MINE-4",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "MINE-3"
+},
+"w": {
+"to": "MINE-4"
+},
+"d": {
+"to": "LADDER-TOP"
+}
+},
+"name": "Coal Mine",
+"flags": [
+"RLANDBIT"
+]
+},
+"SLIDE-ROOM": {
+"id": "SLIDE-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "COLD-PASSAGE"
+},
+"n": {
+"to": "MINE-ENTRANCE"
+},
+"d": {
+"to": "CELLAR"
+}
+},
+"name": "Slide Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"SLIDE"
+]
+}
+},
+"2": {
+"INSIDE-BARROW": {
+"id": "INSIDE-BARROW",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "NARROW-TUNNEL"
+},
+"out": {
+"blocked": "You may not recall, but when you entered, the door of the ba"
+}
+},
+"name": "Inside the Barrow",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"NARROW-TUNNEL": {
+"id": "NARROW-TUNNEL",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "INSIDE-BARROW"
+},
+"s": {
+"to": "FOOT-BRIDGE"
+},
+"d": {
+"blocked": "As you start down, you slip on the crumbling\nrocks and pull "
+}
+},
+"name": "Narrow Tunnel",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"BRIDGE",
+"CHASM",
+"STREAM",
+"MOSS"
+]
+},
+"FOOT-BRIDGE": {
+"id": "FOOT-BRIDGE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "NARROW-TUNNEL"
+},
+"s": {
+"to": "GREAT-CAVERN"
+},
+"d": {
+"blocked": "The drop would be fatal."
+}
+},
+"name": "Foot Bridge",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"BRIDGE",
+"CHASM"
+]
+},
+"GREAT-CAVERN": {
+"id": "GREAT-CAVERN",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"ne": {
+"to": "FOOT-BRIDGE"
+},
+"sw": {
+"to": "SHALLOW-FORD"
+}
+},
+"name": "Great Cavern",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MOSS"
+]
+},
+"SHALLOW-FORD": {
+"id": "SHALLOW-FORD",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "GREAT-CAVERN"
+},
+"s": {
+"to": "DARK-TUNNEL"
+}
+},
+"name": "Shallow Ford",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-WATER"
+]
+},
+"DARK-TUNNEL": {
+"id": "DARK-TUNNEL",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"ne": {
+"to": "SHALLOW-FORD"
+},
+"se": {
+"to": "GARDEN-NORTH"
+},
+"sw": {
+"to": "STREAM-PATH"
+}
+},
+"name": "Dark Tunnel",
+"flags": [
+"RLANDBIT"
+]
+},
+"GARDEN-NORTH": {
+"id": "GARDEN-NORTH",
+"exits": {
+"in": {
+"to": "GAZEBO-ROOM"
+},
+"n": {
+"to": "DARK-TUNNEL"
+},
+"s": {
+"to": "FORMAL-GARDEN"
+}
+},
+"name": "North End of Garden",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-UNICORN",
+"GAZEBO",
+"MOSS",
+"ROSE-BUSH"
+]
+},
+"GAZEBO-ROOM": {
+"id": "GAZEBO-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"out": {
+"to": "GARDEN-NORTH"
+}
+},
+"name": "Gazebo",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-UNICORN",
+"GAZEBO"
+]
+},
+"FORMAL-GARDEN": {
+"id": "FORMAL-GARDEN",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "STREAM-PATH"
+},
+"n": {
+"to": "GARDEN-NORTH"
+},
+"s": {
+"to": "TOPIARY-ROOM"
+}
+},
+"name": "Formal Garden",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-UNICORN",
+"MOSS"
+]
+},
+"TOPIARY-ROOM": {
+"id": "TOPIARY-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "CAROUSEL-ROOM"
+},
+"n": {
+"to": "FORMAL-GARDEN"
+}
+},
+"name": "Topiary",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-UNICORN",
+"MOSS",
+"ROSE-BUSH"
+]
+},
+"STREAM-PATH": {
+"id": "STREAM-PATH",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "FORMAL-GARDEN"
+},
+"ne": {
+"to": "DARK-TUNNEL"
+},
+"sw": {
+"to": "CAROUSEL-ROOM"
+},
+"w": {
+"to": "MARBLE-HALL",
+"if": "SECRET-DOOR"
+},
+"d": {
+"blocked": "The ravine is extremely deep. You would never make it."
+}
+},
+"name": "Path Near Stream",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"BRIDGE",
+"CHASM",
+"STREAM"
+]
+},
+"MARBLE-HALL": {
+"id": "MARBLE-HALL",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "STREAM-PATH",
+"if": "SECRET-DOOR",
+"else": true
+},
+"n": {
+"to": "DEEP-FORD"
+},
+"s": {
+"to": "CAROUSEL-ROOM"
+}
+},
+"name": "Marble Hall",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"STREAM"
+]
+},
+"DEEP-FORD": {
+"id": "DEEP-FORD",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "RAVINE-LEDGE"
+},
+"u": {
+"to": "RAVINE-LEDGE"
+},
+"s": {
+"to": "MARBLE-HALL"
+},
+"e": {
+"blocked": "The stream deepens rapidly, and you wisely return before dro"
+},
+"w": {
+"blocked": "You notice that the ledge above would be a drier route west."
+}
+},
+"name": "Deep Ford",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"GLOBAL-WATER",
+"CHASM",
+"STREAM"
+]
+},
+"RAVINE-LEDGE": {
+"id": "RAVINE-LEDGE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"to": "TINY-ROOM"
+},
+"s": {
+"to": "DEEP-FORD"
+},
+"w": {
+"to": "LEDGE-TUNNEL"
+},
+"d": {
+"to": "DEEP-FORD"
+}
+},
+"name": "Ledge in Ravine",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"CHASM"
+]
+},
+"LEDGE-TUNNEL": {
+"id": "LEDGE-TUNNEL",
+"exits": {
+"in": {
+"to": "DRAGON-ROOM"
+},
+"e": {
+"to": "RAVINE-LEDGE"
+},
+"n": {
+"to": "DRAGON-ROOM"
+},
+"d": {
+"blocked": "There are a lot of sharp rocks down there."
+}
+},
+"name": "End of Ledge",
+"flags": [
+"RLANDBIT"
+]
+},
+"DRAGON-ROOM": {
+"id": "DRAGON-ROOM",
+"exits": {
+"in": {
+"to": "DRAGON-LAIR",
+"if": "ICE-MELTED",
+"else": true
+},
+"e": {
+"to": "LEDGE-TUNNEL"
+},
+"n": {
+"to": "DRAGON-LAIR",
+"if": "ICE-MELTED",
+"else": true
+},
+"w": {
+"to": "FRESCO-ROOM"
+},
+"s": {
+"to": "STONE-BRIDGE"
+}
+},
+"name": "Dragon Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"BRIDGE"
+]
+},
+"DRAGON-LAIR": {
+"id": "DRAGON-LAIR",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "DRAGON-ROOM"
+},
+"out": {
+"to": "DRAGON-ROOM"
+}
+},
+"name": "Dragon's Lair",
+"flags": [
+"RLANDBIT"
+]
+},
+"FRESCO-ROOM": {
+"id": "FRESCO-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "DRAGON-ROOM"
+},
+"w": {
+"to": "BANK-ENTRANCE"
+}
+},
+"name": "Fresco Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"STONE-BRIDGE": {
+"id": "STONE-BRIDGE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "DRAGON-ROOM"
+},
+"s": {
+"to": "COOL-ROOM"
+},
+"d": {
+"blocked": "It's a long way down."
+}
+},
+"name": "Stone Bridge",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"BRIDGE",
+"CHASM"
+]
+},
+"COOL-ROOM": {
+"id": "COOL-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"se": {
+"to": "CAROUSEL-ROOM"
+},
+"n": {
+"to": "STONE-BRIDGE"
+},
+"w": {
+"to": "GLACIER-ROOM"
+}
+},
+"name": "Cool Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"BRIDGE"
+]
+},
+"GLACIER-ROOM": {
+"id": "GLACIER-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "COOL-ROOM"
+},
+"w": {
+"to": "LAVA-ROOM",
+"if": "ICE-MELTED",
+"else": true
+},
+"u": {
+"to": "LAVA-TUBE"
+}
+},
+"name": "Ice Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"LAVA-TUBE": {
+"id": "LAVA-TUBE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"to": "GLACIER-ROOM"
+},
+"u": {
+"to": "VOLCANO-VIEW"
+},
+"s": {
+"to": "COBWEBBY-CORRIDOR"
+}
+},
+"name": "Lava Tube",
+"flags": [
+"RLANDBIT"
+]
+},
+"COBWEBBY-CORRIDOR": {
+"id": "COBWEBBY-CORRIDOR",
+"exits": {
+"in": {
+"to": "LAVA-TUBE"
+},
+"u": {
+"to": "LAVA-TUBE"
+},
+"n": {
+"to": "LAVA-TUBE"
+},
+"ne": {
+"to": "CAROUSEL-ROOM"
+},
+"sw": {
+"to": "GUARDIAN-ROOM"
+},
+"d": {
+"to": "GUARDIAN-ROOM"
+}
+},
+"name": "Cobwebby Corridor",
+"flags": [
+"RLANDBIT"
+]
+},
+"ROOM-8": {
+"id": "ROOM-8",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "CAROUSEL-ROOM"
+}
+},
+"name": "Room 8",
+"flags": [
+"RLANDBIT"
+]
+},
+"MENHIR-ROOM": {
+"id": "MENHIR-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "CAROUSEL-ROOM"
+},
+"sw": {
+"to": "KENNEL",
+"if": "MENHIR-POSITION",
+"else": true
+},
+"s": {
+"to": "STAIRWAY-TOP"
+}
+},
+"name": "Menhir Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"MENHIR"
+]
+},
+"KENNEL": {
+"id": "KENNEL",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"ne": {
+"to": "MENHIR-ROOM",
+"if": "MENHIR-POSITION",
+"else": true
+},
+"out": {
+"to": "MENHIR-ROOM",
+"if": "MENHIR-POSITION",
+"else": true
+}
+},
+"name": "Kennel",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"MENHIR"
+]
+},
+"STAIRWAY-TOP": {
+"id": "STAIRWAY-TOP",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"to": "DIAMOND-5"
+},
+"n": {
+"to": "MENHIR-ROOM"
+}
+},
+"name": "Stairway",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"DIAMOND-1": {
+"id": "DIAMOND-1",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"se": {
+"to": "DIAMOND-5"
+}
+},
+"name": "Oddly-angled Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"DWINDOW"
+]
+},
+"DIAMOND-2": {
+"id": "DIAMOND-2",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "DIAMOND-5"
+},
+"se": {
+"to": "DIAMOND-6"
+},
+"sw": {
+"to": "DIAMOND-4"
+}
+},
+"name": "Oddly-angled Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"DWINDOW"
+]
+},
+"DIAMOND-3": {
+"id": "DIAMOND-3",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"sw": {
+"to": "DIAMOND-5"
+}
+},
+"name": "Oddly-angled Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"DWINDOW"
+]
+},
+"DIAMOND-4": {
+"id": "DIAMOND-4",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"ne": {
+"to": "DIAMOND-2"
+},
+"se": {
+"to": "DIAMOND-8"
+},
+"e": {
+"to": "DIAMOND-5"
+}
+},
+"name": "Oddly-angled Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"DWINDOW"
+]
+},
+"DIAMOND-5": {
+"id": "DIAMOND-5",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"nw": {
+"to": "DIAMOND-1"
+},
+"n": {
+"to": "DIAMOND-2"
+},
+"ne": {
+"to": "DIAMOND-3"
+},
+"w": {
+"to": "DIAMOND-4"
+},
+"e": {
+"to": "DIAMOND-6"
+},
+"sw": {
+"to": "DIAMOND-7"
+},
+"s": {
+"to": "DIAMOND-8"
+},
+"se": {
+"to": "DIAMOND-9"
+},
+"d": {
+"to": "CERBERUS-ROOM"
+},
+"u": {
+"to": "STAIRWAY-TOP"
+}
+},
+"name": "Oddly-angled Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"STAIRS",
+"DWINDOW"
+]
+},
+"DIAMOND-6": {
+"id": "DIAMOND-6",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "DIAMOND-5"
+},
+"nw": {
+"to": "DIAMOND-2"
+},
+"sw": {
+"to": "DIAMOND-8"
+}
+},
+"name": "Oddly-angled Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"DWINDOW"
+]
+},
+"DIAMOND-7": {
+"id": "DIAMOND-7",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"ne": {
+"to": "DIAMOND-5"
+}
+},
+"name": "Oddly-angled Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"DWINDOW"
+]
+},
+"DIAMOND-8": {
+"id": "DIAMOND-8",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "DIAMOND-5"
+},
+"nw": {
+"to": "DIAMOND-4"
+},
+"ne": {
+"to": "DIAMOND-6"
+}
+},
+"name": "Oddly-angled Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"DWINDOW"
+]
+},
+"DIAMOND-9": {
+"id": "DIAMOND-9",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"nw": {
+"to": "DIAMOND-5"
+}
+},
+"name": "Oddly-angled Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"DWINDOW"
+]
+},
+"CERBERUS-ROOM": {
+"id": "CERBERUS-ROOM",
+"exits": {
+"in": {
+"to": "CRYPT-ANTEROOM",
+"if": "CERBERUS-LEASHED",
+"else": true
+},
+"e": {
+"to": "CRYPT-ANTEROOM",
+"if": "CERBERUS-LEASHED",
+"else": true
+},
+"u": {
+"to": "DIAMOND-5"
+}
+},
+"name": "Cerberus Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"CRYPT-ANTEROOM": {
+"id": "CRYPT-ANTEROOM",
+"exits": {
+"in": {
+"to": "CRYPT-ROOM",
+"if": "CRYPT-DOOR",
+"door": true
+},
+"s": {
+"to": "CRYPT-ROOM",
+"if": "CRYPT-DOOR",
+"door": true
+},
+"w": {
+"to": "CERBERUS-ROOM"
+}
+},
+"name": "Crypt Anteroom",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"CRYPT-DOOR"
+]
+},
+"CRYPT-ROOM": {
+"id": "CRYPT-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "CRYPT-ANTEROOM",
+"if": "CRYPT-DOOR",
+"door": true
+},
+"s": {
+"to": "ZORK3",
+"if": "DIM-DOOR-FLAG"
+}
+},
+"name": "Crypt",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"CRYPT-DOOR",
+"DIM-DOOR"
+]
+},
+"ZORK3": {
+"id": "ZORK3",
+"exits": {
+"in": {
+"raw": "ROOMS"
+}
+},
+"name": "Landing",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"GUARDIAN-ROOM": {
+"id": "GUARDIAN-ROOM",
+"exits": {
+"in": {
+"to": "WIZARDS-WORKSHOP",
+"if": "WIZ-DOOR",
+"door": true
+},
+"n": {
+"to": "COBWEBBY-CORRIDOR"
+},
+"s": {
+"to": "WIZARDS-WORKSHOP",
+"if": "WIZ-DOOR",
+"door": true
+}
+},
+"name": "Guarded Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"WIZ-DOOR"
+]
+},
+"WIZARDS-WORKSHOP": {
+"id": "WIZARDS-WORKSHOP",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "GUARDIAN-ROOM",
+"if": "WIZ-DOOR",
+"door": true
+},
+"out": {
+"to": "GUARDIAN-ROOM",
+"if": "WIZ-DOOR",
+"door": true
+},
+"w": {
+"to": "WORKBENCH-ROOM"
+},
+"s": {
+"to": "TROPHY-ROOM"
+}
+},
+"name": "Wizard's Workshop",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"WIZ-DOOR"
+]
+},
+"WORKBENCH-ROOM": {
+"id": "WORKBENCH-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "WIZARDS-WORKSHOP"
+},
+"s": {
+"to": "PENTAGRAM-ROOM"
+},
+"w": {
+"to": "AQUARIUM-ROOM"
+}
+},
+"name": "Wizard's Workroom",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"TROPHY-ROOM": {
+"id": "TROPHY-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "WIZARDS-WORKSHOP"
+}
+},
+"name": "Trophy Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"PENTAGRAM-ROOM": {
+"id": "PENTAGRAM-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "WORKBENCH-ROOM"
+}
+},
+"name": "Pentagram Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-MENHIR",
+"GLOBAL-CERBERUS",
+"GLOBAL-WIZARD-CASE"
+]
+},
+"AQUARIUM-ROOM": {
+"id": "AQUARIUM-ROOM",
+"exits": {
+"in": {
+"to": "IN-AQUARIUM"
+},
+"e": {
+"to": "WORKBENCH-ROOM"
+},
+"s": {
+"to": "WIZARDS-QUARTERS"
+}
+},
+"name": "Aquarium Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"IN-AQUARIUM": {
+"id": "IN-AQUARIUM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"out": {
+"to": "AQUARIUM-ROOM"
+}
+},
+"name": "Murky Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"WIZARDS-QUARTERS": {
+"id": "WIZARDS-QUARTERS",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "AQUARIUM-ROOM"
+}
+},
+"name": "Wizard's Quarters",
+"flags": [
+"RLANDBIT"
+]
+},
+"CAROUSEL-ROOM": {
+"id": "CAROUSEL-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "MARBLE-HALL"
+},
+"ne": {
+"to": "STREAM-PATH"
+},
+"e": {
+"to": "TOPIARY-ROOM"
+},
+"se": {
+"to": "RIDDLE-ROOM"
+},
+"s": {
+"to": "MENHIR-ROOM"
+},
+"sw": {
+"to": "COBWEBBY-CORRIDOR"
+},
+"w": {
+"to": "ROOM-8"
+},
+"nw": {
+"to": "COOL-ROOM"
+}
+},
+"name": "Carousel Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"RIDDLE-ROOM": {
+"id": "RIDDLE-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"to": "CAROUSEL-ROOM"
+},
+"nw": {
+"to": "CAROUSEL-ROOM"
+},
+"e": {
+"to": "PEARL-ROOM",
+"if": "RIDDLE-DOOR",
+"door": true
+}
+},
+"name": "Riddle Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"PEARL-ROOM": {
+"id": "PEARL-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "WELL-BOTTOM"
+},
+"w": {
+"to": "RIDDLE-ROOM"
+}
+},
+"name": "Pearl Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"VOLCANO-BOTTOM": {
+"id": "VOLCANO-BOTTOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "LAVA-ROOM"
+}
+},
+"name": "Volcano Bottom",
+"flags": [
+"RLANDBIT",
+"NONLANDBIT"
+]
+},
+"VAIR-1": {
+"id": "VAIR-1",
+"exits": {
+"in": {
+"raw": "ROOMS"
+}
+},
+"name": "Volcano Core",
+"flags": [
+"NONLANDBIT",
+"NWALLBIT"
+]
+},
+"VAIR-2": {
+"id": "VAIR-2",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "LEDGE-1"
+},
+"land": {
+"to": "LEDGE-1"
+}
+},
+"name": "Volcano Near Small Ledge",
+"flags": [
+"NONLANDBIT",
+"NWALLBIT"
+]
+},
+"VAIR-3": {
+"id": "VAIR-3",
+"exits": {
+"in": {
+"raw": "ROOMS"
+}
+},
+"name": "Volcano by Viewing Ledge",
+"flags": [
+"NONLANDBIT",
+"NWALLBIT"
+]
+},
+"VAIR-4": {
+"id": "VAIR-4",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"land": {
+"to": "LEDGE-2"
+},
+"w": {
+"to": "LEDGE-2"
+}
+},
+"name": "Volcano Near Wide Ledge",
+"flags": [
+"NONLANDBIT",
+"NWALLBIT"
+]
+},
+"LEDGE-1": {
+"id": "LEDGE-1",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"blocked": "I wouldn't jump from here."
+},
+"w": {
+"to": "VOLCANO-BOTTOM",
+"if": "GNOME-DOOR-FLAG"
+},
+"s": {
+"to": "LIBRARY"
+}
+},
+"name": "Narrow Ledge",
+"flags": [
+"RLANDBIT",
+"NONLANDBIT"
+]
+},
+"LIBRARY": {
+"id": "LIBRARY",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "LEDGE-1"
+},
+"out": {
+"to": "LEDGE-1"
+}
+},
+"name": "Library",
+"flags": [
+"RLANDBIT"
+]
+},
+"VOLCANO-VIEW": {
+"id": "VOLCANO-VIEW",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"blocked": "I wouldn't try that."
+},
+"e": {
+"to": "LAVA-TUBE"
+}
+},
+"name": "Volcano View",
+"flags": [
+"RLANDBIT"
+]
+},
+"LEDGE-2": {
+"id": "LEDGE-2",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"blocked": "It's a long way down."
+},
+"w": {
+"to": "VOLCANO-BOTTOM",
+"if": "GNOME-DOOR-FLAG"
+},
+"s": {
+"to": "SAFE-ROOM"
+}
+},
+"name": "Wide Ledge",
+"flags": [
+"RLANDBIT",
+"NONLANDBIT"
+]
+},
+"SAFE-ROOM": {
+"id": "SAFE-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "LEDGE-2"
+}
+},
+"name": "Dusty Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"LAVA-ROOM": {
+"id": "LAVA-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "VOLCANO-BOTTOM"
+},
+"e": {
+"to": "GLACIER-ROOM"
+}
+},
+"name": "Lava Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"MAGNET-ROOM": {
+"id": "MAGNET-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"per": "MAGNET-ROOM-EXIT"
+},
+"s": {
+"per": "MAGNET-ROOM-EXIT"
+},
+"w": {
+"per": "MAGNET-ROOM-EXIT"
+},
+"ne": {
+"per": "MAGNET-ROOM-EXIT"
+},
+"nw": {
+"per": "MAGNET-ROOM-EXIT"
+},
+"sw": {
+"per": "MAGNET-ROOM-EXIT"
+},
+"se": {
+"per": "MAGNET-ROOM-EXIT"
+},
+"e": {
+"per": "MAGNET-ROOM-EXIT"
+},
+"out": {
+"per": "MAGNET-ROOM-EXIT"
+}
+},
+"name": "Low Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"MACHINE-ROOM": {
+"id": "MACHINE-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "MAGNET-ROOM"
+},
+"s": {
+"to": "CAGE-ROOM"
+}
+},
+"name": "Machine Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"CAGE-ROOM": {
+"id": "CAGE-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"out": {
+"to": "MACHINE-ROOM"
+},
+"n": {
+"to": "MACHINE-ROOM"
+}
+},
+"name": "Dingy Closet",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+]
+},
+"IN-CAGE": {
+"id": "IN-CAGE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+}
+},
+"name": "Cage",
+"flags": [
+"RLANDBIT",
+"NWALLBIT",
+"ONBIT"
+]
+},
+"WELL-TOP": {
+"id": "WELL-TOP",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "TEA-ROOM"
+},
+"d": {
+"blocked": "It's a long way down!"
+}
+},
+"name": "Top of Well",
+"flags": [
+"RLANDBIT",
+"NONLANDBIT"
+],
+"globals": [
+"WELL"
+]
+},
+"WELL-BOTTOM": {
+"id": "WELL-BOTTOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "PEARL-ROOM"
+},
+"u": {
+"blocked": "The walls cannot be climbed."
+}
+},
+"name": "Circular Room",
+"flags": [
+"RLANDBIT",
+"NONLANDBIT"
+],
+"globals": [
+"WELL"
+]
+},
+"TEA-ROOM": {
+"id": "TEA-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"blocked": "Only a mouse could get in there."
+},
+"w": {
+"to": "WELL-TOP"
+},
+"nw": {
+"to": "MAGNET-ROOM"
+}
+},
+"name": "Tea Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"POSTS-ROOM": {
+"id": "POSTS-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"nw": {
+"blocked": "A great chasm blocks your way."
+},
+"e": {
+"to": "POOL-ROOM"
+},
+"w": {
+"blocked": "A great chasm blocks your way."
+},
+"d": {
+"blocked": "A great chasm blocks your way."
+}
+},
+"name": "Posts Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"CHASM"
+]
+},
+"POOL-ROOM": {
+"id": "POOL-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"out": {
+"to": "POSTS-ROOM"
+},
+"w": {
+"to": "POSTS-ROOM"
+}
+},
+"name": "Pool Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"BANK-ENTRANCE": {
+"id": "BANK-ENTRANCE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"nw": {
+"to": "TELLER-WEST"
+},
+"ne": {
+"to": "TELLER-EAST"
+},
+"e": {
+"to": "FRESCO-ROOM"
+}
+},
+"name": "Bank Entrance",
+"flags": [
+"RLANDBIT"
+]
+},
+"TELLER-WEST": {
+"id": "TELLER-WEST",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "VIEWING-WEST"
+},
+"s": {
+"to": "BANK-ENTRANCE"
+},
+"w": {
+"to": "DEPOSITORY"
+}
+},
+"name": "West Teller's Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"TELLER-EAST": {
+"id": "TELLER-EAST",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "VIEWING-EAST"
+},
+"s": {
+"to": "BANK-ENTRANCE"
+},
+"e": {
+"to": "DEPOSITORY"
+}
+},
+"name": "East Teller's Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"VIEWING-WEST": {
+"id": "VIEWING-WEST",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "BANK-ENTRANCE"
+}
+},
+"name": "West Viewing Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"SEWL",
+"SWWL",
+"SNWL",
+"SSWL"
+]
+},
+"VIEWING-EAST": {
+"id": "VIEWING-EAST",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "BANK-ENTRANCE"
+}
+},
+"name": "East Viewing Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"SEWL",
+"SWWL",
+"SNWL",
+"SSWL"
+]
+},
+"SMALL-ROOM": {
+"id": "SMALL-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+}
+},
+"name": "Small Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"SEWL",
+"SWWL",
+"SNWL",
+"SSWL"
+]
+},
+"VAULT": {
+"id": "VAULT",
+"exits": {
+"in": {
+"raw": "ROOMS"
+}
+},
+"name": "Vault",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"SEWL",
+"SWWL",
+"SNWL",
+"SSWL"
+]
+},
+"DEPOSITORY": {
+"id": "DEPOSITORY",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"blocked": "There is a curtain of light there."
+},
+"w": {
+"per": "BKLEAVEW"
+},
+"e": {
+"per": "BKLEAVEE"
+},
+"s": {
+"to": "OFFICE"
+}
+},
+"name": "Safety Depository",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"SNWL"
+]
+},
+"OFFICE": {
+"id": "OFFICE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "DEPOSITORY"
+}
+},
+"name": "Chairman's Office",
+"flags": [
+"RLANDBIT"
+]
+},
+"DREARY-ROOM": {
+"id": "DREARY-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "TINY-ROOM",
+"if": "PDOOR",
+"door": true
+},
+"out": {
+"to": "TINY-ROOM",
+"if": "PDOOR",
+"door": true
+}
+},
+"name": "Dreary Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"PDOOR",
+"PWINDOW"
+]
+},
+"TINY-ROOM": {
+"id": "TINY-ROOM",
+"exits": {
+"in": {
+"to": "DREARY-ROOM",
+"if": "PDOOR",
+"door": true
+},
+"n": {
+"to": "DREARY-ROOM",
+"if": "PDOOR",
+"door": true
+},
+"d": {
+"to": "RAVINE-LEDGE"
+}
+},
+"name": "Tiny Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"PDOOR",
+"PWINDOW",
+"CHASM"
+]
+},
+"DEAD-PALANTIR-1": {
+"id": "DEAD-PALANTIR-1",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "DEAD-PALANTIR-2"
+}
+},
+"name": "Room of Red Mist",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-PALANTIR"
+]
+},
+"DEAD-PALANTIR-2": {
+"id": "DEAD-PALANTIR-2",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "DEAD-PALANTIR-3"
+}
+},
+"name": "Room of Blue Mist",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-PALANTIR"
+]
+},
+"DEAD-PALANTIR-3": {
+"id": "DEAD-PALANTIR-3",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "DEAD-PALANTIR-4"
+}
+},
+"name": "Room of White Mist",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"GLOBAL-PALANTIR"
+]
+},
+"DEAD-PALANTIR-4": {
+"id": "DEAD-PALANTIR-4",
+"exits": {
+"in": {
+"raw": "ROOMS"
+}
+},
+"name": "Room of Black Mist",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+}
+},
+"3": {
+"CP-ANTE": {
+"id": "CP-ANTE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "CP-OUT"
+},
+"n": {
+"to": "MUSEUM-ENTRANCE"
+},
+"u": {
+"to": "MUSEUM-ENTRANCE"
+},
+"d": {
+"per": "CPENTER"
+}
+},
+"name": "Royal Puzzle Entrance",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"CP-OUT": {
+"id": "CP-OUT",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "CP-ANTE"
+},
+"u": {
+"to": "CP-ANTE"
+},
+"e": {
+"to": "CP",
+"if": "CP-FLAG",
+"else": true
+}
+},
+"name": "Side Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"CPDOOR",
+"STAIRS"
+]
+},
+"CP": {
+"id": "CP",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"per": "CPEXIT"
+},
+"s": {
+"per": "CPEXIT"
+},
+"e": {
+"per": "CPEXIT"
+},
+"w": {
+"per": "CPEXIT"
+},
+"ne": {
+"per": "CPEXIT"
+},
+"nw": {
+"per": "CPEXIT"
+},
+"se": {
+"per": "CPEXIT"
+},
+"u": {
+"per": "CPEXIT"
+},
+"sw": {
+"per": "CPEXIT"
+}
+},
+"name": "Room in a Puzzle",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"CPLADDER",
+"CPDOOR",
+"CPEWL",
+"CPWWL",
+"CPNWL",
+"CPSWL"
+]
+},
+"MRD": {
+"id": "MRD",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "FRONT-DOOR"
+},
+"ne": {
+"to": "FRONT-DOOR"
+},
+"nw": {
+"to": "FRONT-DOOR"
+},
+"s": {
+"per": "MRGO"
+},
+"se": {
+"per": "MRGO"
+},
+"sw": {
+"per": "MRGO"
+}
+},
+"name": "Hallway",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"ROSE",
+"CHANNEL",
+"GUARDIAN",
+"WOODEN-WALL"
+]
+},
+"MRG": {
+"id": "MRG",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"per": "MRGO"
+},
+"nw": {
+"per": "MRGO"
+},
+"ne": {
+"per": "MRGO"
+},
+"s": {
+"per": "MRGO"
+},
+"sw": {
+"per": "MRGO"
+},
+"se": {
+"per": "MRGO"
+}
+},
+"name": "Hallway",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"GUARDIAN"
+]
+},
+"MRC": {
+"id": "MRC",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"per": "MRGO"
+},
+"nw": {
+"per": "MRGO"
+},
+"ne": {
+"per": "MRGO"
+},
+"s": {
+"per": "MRGO"
+},
+"sw": {
+"per": "MRGO"
+},
+"se": {
+"per": "MRGO"
+}
+},
+"name": "Hallway",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MIRROR",
+"PANEL",
+"ROSE",
+"CHANNEL",
+"GUARDIAN",
+"WOODEN-WALL"
+]
+},
+"MRB": {
+"id": "MRB",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"per": "MRGO"
+},
+"nw": {
+"per": "MRGO"
+},
+"ne": {
+"per": "MRGO"
+},
+"s": {
+"per": "MRGO"
+},
+"sw": {
+"per": "MRGO"
+},
+"se": {
+"per": "MRGO"
+}
+},
+"name": "Hallway",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MIRROR",
+"PANEL",
+"ROSE",
+"CHANNEL",
+"WOODEN-WALL"
+]
+},
+"MRA": {
+"id": "MRA",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"per": "MRGO"
+},
+"nw": {
+"per": "MRGO"
+},
+"ne": {
+"per": "MRGO"
+},
+"s": {
+"to": "MREYE"
+}
+},
+"name": "Hallway",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MIRROR",
+"PANEL",
+"ROSE",
+"CHANNEL",
+"WOODEN-WALL"
+]
+},
+"MRDE": {
+"id": "MRDE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"per": "MIRIN"
+},
+"n": {
+"to": "FRONT-DOOR"
+},
+"s": {
+"to": "MRG"
+}
+},
+"name": "Narrow Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MIRROR",
+"PANEL",
+"GUARDIAN"
+]
+},
+"MRDW": {
+"id": "MRDW",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"per": "MIRIN"
+},
+"n": {
+"to": "FRONT-DOOR"
+},
+"s": {
+"to": "MRG"
+}
+},
+"name": "Narrow Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MIRROR",
+"PANEL",
+"GUARDIAN"
+]
+},
+"MRGE": {
+"id": "MRGE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"per": "MIRIN"
+},
+"n": {
+"to": "MRD"
+},
+"s": {
+"to": "MRC"
+}
+},
+"name": "Narrow Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MIRROR",
+"PANEL",
+"GUARDIAN"
+]
+},
+"MRGW": {
+"id": "MRGW",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"per": "MIRIN"
+},
+"n": {
+"to": "MRD"
+},
+"s": {
+"to": "MRC"
+}
+},
+"name": "Narrow Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MIRROR",
+"PANEL",
+"GUARDIAN"
+]
+},
+"MRCE": {
+"id": "MRCE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"per": "MIRIN"
+},
+"n": {
+"to": "MRG"
+},
+"s": {
+"to": "MRB"
+}
+},
+"name": "Narrow Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MIRROR",
+"PANEL",
+"GUARDIAN"
+]
+},
+"MRCW": {
+"id": "MRCW",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"per": "MIRIN"
+},
+"n": {
+"to": "MRG"
+},
+"s": {
+"to": "MRB"
+}
+},
+"name": "Narrow Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MIRROR",
+"PANEL",
+"GUARDIAN"
+]
+},
+"MRBE": {
+"id": "MRBE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"per": "MIRIN"
+},
+"n": {
+"to": "MRC"
+},
+"s": {
+"to": "MRA"
+}
+},
+"name": "Narrow Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MIRROR",
+"PANEL",
+"GUARDIAN"
+]
+},
+"MRBW": {
+"id": "MRBW",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"per": "MIRIN"
+},
+"n": {
+"to": "MRC"
+},
+"s": {
+"to": "MRA"
+}
+},
+"name": "Narrow Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MIRROR",
+"PANEL",
+"GUARDIAN"
+]
+},
+"MRAE": {
+"id": "MRAE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"per": "MIRIN"
+},
+"n": {
+"to": "MRB"
+},
+"s": {
+"to": "MREYE"
+}
+},
+"name": "Narrow Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MIRROR",
+"PANEL",
+"GUARDIAN"
+]
+},
+"MRAW": {
+"id": "MRAW",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"per": "MIRIN"
+},
+"n": {
+"to": "MRB"
+},
+"s": {
+"to": "MREYE"
+}
+},
+"name": "Narrow Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MIRROR",
+"PANEL",
+"GUARDIAN"
+]
+},
+"IN-MIRROR": {
+"id": "IN-MIRROR",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"out": {
+"per": "MIROUT"
+},
+"n": {
+"per": "MIROUT"
+},
+"s": {
+"per": "MIROUT"
+},
+"nw": {
+"per": "MIROUT"
+},
+"ne": {
+"per": "MIROUT"
+},
+"se": {
+"per": "MIROUT"
+},
+"sw": {
+"per": "MIROUT"
+},
+"w": {
+"per": "MIROUT"
+},
+"e": {
+"per": "MIROUT"
+}
+},
+"name": "Inside Mirror",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"ROSE",
+"CHANNEL",
+"GUARDIAN"
+]
+},
+"MR-ANTE": {
+"id": "MR-ANTE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "MSTAIRS",
+"if": "SECRET-DOOR",
+"door": true
+},
+"u": {
+"to": "MSTAIRS",
+"if": "SECRET-DOOR",
+"door": true
+},
+"n": {
+"to": "MREYE"
+}
+},
+"name": "Button Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"SECRET-DOOR",
+"STAIRS"
+]
+},
+"MREYE": {
+"id": "MREYE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"per": "MRGO"
+},
+"nw": {
+"per": "MRGO"
+},
+"ne": {
+"per": "MRGO"
+},
+"s": {
+"to": "MR-ANTE"
+}
+},
+"name": "Beam Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"MSTAIRS": {
+"id": "MSTAIRS",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "MR-ANTE",
+"if": "SECRET-DOOR",
+"door": true,
+"else": true
+},
+"d": {
+"to": "MR-ANTE",
+"if": "SECRET-DOOR",
+"door": true,
+"else": true
+},
+"sw": {
+"to": "DAMP-PASSAGE"
+},
+"se": {
+"to": "DEAD-END"
+}
+},
+"name": "Engravings Room",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"SECRET-DOOR",
+"STAIRS"
+]
+},
+"DEAD-END": {
+"id": "DEAD-END",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "DAMP-PASSAGE"
+},
+"nw": {
+"to": "MSTAIRS"
+}
+},
+"name": "Dead End",
+"flags": [
+"RLANDBIT"
+]
+},
+"DAMP-PASSAGE": {
+"id": "DAMP-PASSAGE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "JUNCTION"
+},
+"e": {
+"to": "DEAD-END"
+},
+"ne": {
+"to": "MSTAIRS"
+},
+"n": {
+"blocked": "The opening is blocked by tons of debris."
+},
+"u": {
+"blocked": "The channel is too steep and the moss too slippery."
+},
+"s": {
+"blocked": "The channel is too steep and the moss too slippery."
+}
+},
+"name": "Damp Passage",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"MOSS",
+"RUBBLE",
+"WATER-CHANNEL"
+]
+},
+"EAST-CORRIDOR": {
+"id": "EAST-CORRIDOR",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "NORTH-CORRIDOR"
+},
+"s": {
+"to": "SOUTH-CORRIDOR"
+}
+},
+"name": "East Corridor",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"WEST-CORRIDOR": {
+"id": "WEST-CORRIDOR",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "NORTH-CORRIDOR"
+},
+"s": {
+"to": "SOUTH-CORRIDOR"
+}
+},
+"name": "West Corridor",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"SOUTH-CORRIDOR": {
+"id": "SOUTH-CORRIDOR",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "EAST-CORRIDOR"
+},
+"w": {
+"to": "WEST-CORRIDOR"
+},
+"n": {
+"per": "BRONZE-DOOR-EXIT"
+},
+"s": {
+"to": "BEHIND-DOOR"
+}
+},
+"name": "South Corridor",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"BRONZE-DOOR"
+]
+},
+"BEHIND-DOOR": {
+"id": "BEHIND-DOOR",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "SOUTH-CORRIDOR"
+},
+"s": {
+"to": "FRONT-DOOR",
+"if": "DUNGEON-DOOR",
+"door": true
+}
+},
+"name": "Narrow Corridor",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"DUNGEON-DOOR",
+"DUNGEON-PANEL"
+]
+},
+"FRONT-DOOR": {
+"id": "FRONT-DOOR",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "BEHIND-DOOR",
+"if": "DUNGEON-DOOR",
+"door": true
+},
+"s": {
+"per": "MRGO"
+},
+"se": {
+"to": "MRDE"
+},
+"sw": {
+"to": "MRDW"
+}
+},
+"name": "Dungeon Entrance",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MASTER",
+"DUNGEON-DOOR",
+"DUNGEON-PANEL",
+"WOODEN-WALL"
+]
+},
+"NORTH-CORRIDOR": {
+"id": "NORTH-CORRIDOR",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "EAST-CORRIDOR"
+},
+"w": {
+"to": "WEST-CORRIDOR"
+},
+"n": {
+"to": "PARAPET"
+},
+"s": {
+"to": "CELL",
+"if": "CELL-DOOR",
+"door": true
+}
+},
+"name": "North Corridor",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MASTER",
+"CELL-DOOR",
+"PARAPET-OBJ",
+"FLAMING-PIT"
+]
+},
+"PARAPET": {
+"id": "PARAPET",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "NORTH-CORRIDOR"
+},
+"n": {
+"blocked": "You would be burned to a crisp in no time."
+}
+},
+"name": "Parapet",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MASTER",
+"PARAPET-OBJ",
+"FLAMING-PIT"
+]
+},
+"CELL": {
+"id": "CELL",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"out": {
+"to": "NORTH-CORRIDOR",
+"if": "CELL-DOOR",
+"door": true
+},
+"n": {
+"to": "NORTH-CORRIDOR",
+"if": "CELL-DOOR",
+"door": true
+}
+},
+"name": "Prison Cell",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"MASTER",
+"BRONZE-DOOR",
+"CELL-DOOR",
+"PARAPET-OBJ",
+"FLAMING-PIT"
+]
+},
+"PRISON-CELL": {
+"id": "PRISON-CELL",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"out": {
+"blocked": "The door is securely fastened."
+}
+},
+"name": "Prison Cell",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"LOCKED-DOOR",
+"MASTER",
+"FLAMING-PIT"
+]
+},
+"GOOD-CELL": {
+"id": "GOOD-CELL",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"out": {
+"to": "NIRVANA",
+"if": "BRONZE-DOOR",
+"door": true
+},
+"s": {
+"to": "NIRVANA",
+"if": "BRONZE-DOOR",
+"door": true
+}
+},
+"name": "Prison Cell",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"GOOD-LOCKED-DOOR",
+"MASTER",
+"BRONZE-DOOR",
+"FLAMING-PIT"
+]
+},
+"NIRVANA": {
+"id": "NIRVANA",
+"exits": {
+"in": {
+"raw": "ROOMS"
+}
+},
+"name": "Treasury of Zork",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"TIGHT-SQUEEZE": {
+"id": "TIGHT-SQUEEZE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "CREEPY-CRAWL"
+},
+"e": {
+"to": "ROCKY-ROOM"
+}
+},
+"name": "Tight Squeeze",
+"flags": [
+"RLANDBIT"
+]
+},
+"ROCKY-ROOM": {
+"id": "ROCKY-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "WIDE-HALL"
+},
+"w": {
+"to": "TIGHT-SQUEEZE"
+}
+},
+"name": "Crystal Grotto",
+"globals": [
+"MOSS",
+"CRYSTALS"
+],
+"flags": [
+"ONBIT",
+"RLANDBIT"
+]
+},
+"WIDE-HALL": {
+"id": "WIDE-HALL",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "ROCKY-ROOM"
+},
+"s": {
+"to": "MUSEUM-ANTE"
+}
+},
+"name": "Royal Hall",
+"flags": [
+"RLANDBIT"
+]
+},
+"MUSEUM-ANTE": {
+"id": "MUSEUM-ANTE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "WIDE-HALL"
+},
+"e": {
+"to": "MUSEUM-ENTRANCE",
+"if": "CLEFT-FLAG",
+"else": true
+}
+},
+"name": "Great Door",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"IRON-DOOR",
+"CLEFT"
+]
+},
+"MUSEUM-ENTRANCE": {
+"id": "MUSEUM-ENTRANCE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "JEWEL-ROOM",
+"if": "JEWEL-DOOR",
+"door": true
+},
+"w": {
+"to": "MUSEUM-ANTE",
+"if": "CLEFT-FLAG",
+"else": true
+},
+"s": {
+"to": "CP-ANTE"
+},
+"d": {
+"to": "CP-ANTE"
+},
+"n": {
+"to": "TECH-MUSEUM",
+"if": "WOODEN-DOOR",
+"door": true
+}
+},
+"name": "Museum Entrance",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+],
+"globals": [
+"IRON-DOOR",
+"JEWEL-DOOR",
+"WOODEN-DOOR",
+"STAIRS",
+"CLEFT"
+]
+},
+"JEWEL-ROOM": {
+"id": "JEWEL-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "MUSEUM-ENTRANCE",
+"if": "JEWEL-DOOR",
+"door": true
+},
+"out": {
+"to": "MUSEUM-ENTRANCE",
+"if": "JEWEL-DOOR",
+"door": true
+}
+},
+"name": "Jewel Room",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+],
+"globals": [
+"JEWEL-DOOR"
+]
+},
+"TECH-MUSEUM": {
+"id": "TECH-MUSEUM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "MUSEUM-ENTRANCE",
+"if": "WOODEN-DOOR",
+"door": true
+},
+"out": {
+"to": "MUSEUM-ENTRANCE",
+"if": "WOODEN-DOOR",
+"door": true
+}
+},
+"name": "Technology Museum",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"WOODEN-DOOR"
+]
+},
+"MID-CP-ANTE": {
+"id": "MID-CP-ANTE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "MID-CP-OUT"
+},
+"n": {
+"to": "MID-MUSEUM-ENTRANCE"
+},
+"u": {
+"to": "MID-MUSEUM-ENTRANCE"
+},
+"d": {
+"per": "CPENTER"
+}
+},
+"name": "Royal Puzzle Entrance",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"MID-CP-OUT": {
+"id": "MID-CP-OUT",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "MID-CP-ANTE"
+},
+"e": {
+"blocked": "The steel door is closed."
+}
+},
+"name": "Side Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"CPDOOR",
+"STAIRS"
+]
+},
+"MID-MUSEUM-ENTRANCE": {
+"id": "MID-MUSEUM-ENTRANCE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "MID-JEWEL-ROOM",
+"if": "JEWEL-DOOR",
+"door": true
+},
+"w": {
+"blocked": "The iron door is rusted shut."
+},
+"s": {
+"to": "MID-CP-ANTE"
+},
+"d": {
+"to": "MID-CP-ANTE"
+},
+"n": {
+"to": "MID-TECH-MUSEUM",
+"if": "WOODEN-DOOR",
+"door": true
+}
+},
+"name": "Museum Entrance",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+],
+"globals": [
+"IRON-DOOR",
+"JEWEL-DOOR",
+"WOODEN-DOOR",
+"STAIRS"
+]
+},
+"MID-JEWEL-ROOM": {
+"id": "MID-JEWEL-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "MID-MUSEUM-ENTRANCE",
+"if": "JEWEL-DOOR",
+"door": true
+},
+"out": {
+"to": "MID-MUSEUM-ENTRANCE",
+"if": "JEWEL-DOOR",
+"door": true
+}
+},
+"name": "Jewel Room",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+],
+"globals": [
+"JEWEL-DOOR"
+]
+},
+"MID-TECH-MUSEUM": {
+"id": "MID-TECH-MUSEUM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "MID-MUSEUM-ENTRANCE",
+"if": "WOODEN-DOOR",
+"door": true
+},
+"out": {
+"to": "MID-MUSEUM-ENTRANCE",
+"if": "WOODEN-DOOR",
+"door": true
+}
+},
+"name": "Technology Museum",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"WOODEN-DOOR"
+]
+},
+"OLD-TECH-MUSEUM": {
+"id": "OLD-TECH-MUSEUM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "OLD-MUSEUM-ENTRANCE",
+"if": "WOODEN-DOOR",
+"door": true
+},
+"out": {
+"to": "OLD-MUSEUM-ENTRANCE",
+"if": "WOODEN-DOOR",
+"door": true
+}
+},
+"name": "Technology Museum",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+],
+"globals": [
+"WOODEN-DOOR",
+"ROBOT"
+]
+},
+"OLD-JEWEL-ROOM": {
+"id": "OLD-JEWEL-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "OLD-MUSEUM-ENTRANCE",
+"if": "JEWEL-DOOR",
+"door": true
+},
+"out": {
+"to": "OLD-MUSEUM-ENTRANCE",
+"if": "JEWEL-DOOR",
+"door": true
+}
+},
+"name": "Jewel Room",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+],
+"globals": [
+"JEWEL-DOOR",
+"ROBOT"
+]
+},
+"OLD-MUSEUM-ENTRANCE": {
+"id": "OLD-MUSEUM-ENTRANCE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "OLD-JEWEL-ROOM",
+"if": "JEWEL-DOOR",
+"door": true
+},
+"w": {
+"blocked": "The guards locked the iron door behind them."
+},
+"n": {
+"to": "OLD-TECH-MUSEUM",
+"if": "WOODEN-DOOR",
+"door": true
+},
+"s": {
+"blocked": "The stairs end blindly to the south."
+}
+},
+"name": "Museum Entrance",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+],
+"globals": [
+"WOODEN-DOOR",
+"JEWEL-DOOR",
+"IRON-DOOR",
+"ROBOT"
+]
+},
+"CREEPY-CRAWL": {
+"id": "CREEPY-CRAWL",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "JUNCTION"
+},
+"s": {
+"to": "FOGGY-ROOM"
+},
+"sw": {
+"to": "SHADOW-1"
+},
+"e": {
+"to": "TIGHT-SQUEEZE"
+}
+},
+"name": "Creepy Crawl",
+"flags": [
+"RLANDBIT"
+]
+},
+"SHADOW-1": {
+"id": "SHADOW-1",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"ne": {
+"blocked": "Towering walls of rock bar your way."
+},
+"n": {
+"blocked": "Towering walls of rock bar your way."
+},
+"s": {
+"to": "SHADOW-5"
+},
+"e": {
+"to": "CREEPY-CRAWL"
+},
+"nw": {
+"to": "SHADOW-2"
+},
+"w": {
+"to": "SHADOW-3"
+},
+"sw": {
+"to": "SHADOW-4"
+},
+"se": {
+"to": "FOGGY-ROOM"
+}
+},
+"name": "Land of Shadow",
+"flags": [
+"RLANDBIT"
+]
+},
+"SHADOW-2": {
+"id": "SHADOW-2",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"ne": {
+"blocked": "A stone wall blocks the way."
+},
+"n": {
+"to": "CLEARING"
+},
+"nw": {
+"blocked": "A stone wall blocks the way."
+},
+"se": {
+"to": "SHADOW-1"
+},
+"sw": {
+"to": "SHADOW-7"
+},
+"s": {
+"to": "SHADOW-3"
+},
+"w": {
+"to": "SHADOW-8"
+},
+"e": {
+"to": "SHADOW-1"
+}
+},
+"name": "Land of Shadow",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"RUBBLE",
+"STONE-WALL"
+]
+},
+"SHADOW-3": {
+"id": "SHADOW-3",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"nw": {
+"to": "SHADOW-8"
+},
+"ne": {
+"to": "SHADOW-1"
+},
+"se": {
+"to": "SHADOW-1"
+},
+"sw": {
+"to": "SHADOW-6"
+},
+"n": {
+"to": "SHADOW-2"
+},
+"s": {
+"to": "SHADOW-4"
+},
+"w": {
+"to": "SHADOW-7"
+},
+"e": {
+"to": "SHADOW-1"
+}
+},
+"name": "Land of Shadow",
+"flags": [
+"RLANDBIT"
+]
+},
+"SHADOW-4": {
+"id": "SHADOW-4",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "SHADOW-3"
+},
+"e": {
+"to": "SHADOW-1"
+},
+"ne": {
+"to": "SHADOW-1"
+},
+"se": {
+"to": "SHADOW-5"
+},
+"s": {
+"to": "SHADOW-5"
+},
+"sw": {
+"blocked": "The ground becomes too soft to walk on in that direction."
+},
+"w": {
+"to": "SHADOW-6"
+},
+"nw": {
+"to": "SHADOW-7"
+}
+},
+"name": "Land of Shadow",
+"flags": [
+"RLANDBIT"
+]
+},
+"SHADOW-5": {
+"id": "SHADOW-5",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "SHADOW-4"
+},
+"nw": {
+"to": "SHADOW-6"
+},
+"ne": {
+"to": "SHADOW-1"
+},
+"se": {
+"blocked": "The quicksand prevents movement in that direction."
+},
+"w": {
+"blocked": "The quicksand prevents movement in that direction."
+},
+"s": {
+"blocked": "The quicksand prevents movement in that direction."
+},
+"sw": {
+"blocked": "The quicksand prevents movement in that direction."
+},
+"e": {
+"blocked": "The quicksand prevents movement in that direction."
+}
+},
+"name": "Land of Shadow",
+"flags": [
+"RLANDBIT"
+]
+},
+"SHADOW-6": {
+"id": "SHADOW-6",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "SHADOW-7"
+},
+"nw": {
+"to": "FLATHEAD-OCEAN"
+},
+"w": {
+"to": "FLATHEAD-OCEAN"
+},
+"d": {
+"to": "FLATHEAD-OCEAN"
+},
+"se": {
+"to": "SHADOW-5"
+},
+"e": {
+"to": "SHADOW-4"
+},
+"ne": {
+"to": "SHADOW-3"
+},
+"s": {
+"blocked": "The quicksand prevents movement in that direction."
+},
+"sw": {
+"blocked": "The quicksand prevents movement in that direction."
+}
+},
+"name": "Land of Shadow",
+"flags": [
+"RLANDBIT"
+]
+},
+"SHADOW-7": {
+"id": "SHADOW-7",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"ne": {
+"to": "SHADOW-2"
+},
+"e": {
+"to": "SHADOW-3"
+},
+"se": {
+"to": "SHADOW-4"
+},
+"s": {
+"to": "SHADOW-6"
+},
+"n": {
+"to": "SHADOW-8"
+},
+"d": {
+"to": "FLATHEAD-OCEAN"
+},
+"nw": {
+"to": "FLATHEAD-OCEAN"
+},
+"w": {
+"to": "FLATHEAD-OCEAN"
+},
+"sw": {
+"to": "FLATHEAD-OCEAN"
+}
+},
+"name": "Land of Shadow",
+"flags": [
+"RLANDBIT"
+]
+},
+"SHADOW-8": {
+"id": "SHADOW-8",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "SHADOW-7"
+},
+"e": {
+"to": "SHADOW-2"
+},
+"se": {
+"to": "SHADOW-3"
+},
+"sw": {
+"to": "FLATHEAD-OCEAN"
+},
+"w": {
+"to": "FLATHEAD-OCEAN"
+},
+"ne": {
+"blocked": "A stone wall blocks the way."
+},
+"nw": {
+"blocked": "A stone wall blocks the way."
+},
+"d": {
+"to": "FLATHEAD-OCEAN"
+},
+"n": {
+"to": "CLIFF"
+}
+},
+"name": "Land of Shadow",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"RUBBLE",
+"STONE-WALL"
+]
+},
+"FLATHEAD-OCEAN": {
+"id": "FLATHEAD-OCEAN",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "CLIFF-BASE"
+},
+"w": {
+"blocked": "Between the rocks, wind, and waves, you wouldn't last a minu"
+},
+"sw": {
+"blocked": "Between the rocks, wind, and waves, you wouldn't last a minu"
+},
+"nw": {
+"blocked": "Between the rocks, wind, and waves, you wouldn't last a minu"
+},
+"se": {
+"to": "SHADOW-6"
+},
+"ne": {
+"to": "SHADOW-8"
+},
+"e": {
+"to": "SHADOW-7"
+},
+"s": {
+"blocked": "The quicksand prevents movement here."
+}
+},
+"name": "Flathead Ocean",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"ZORK2-STAIR": {
+"id": "ZORK2-STAIR",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"blocked": "The stairs are endless."
+},
+"u": {
+"blocked": "The stairs are endless."
+},
+"s": {
+"to": "JUNCTION"
+}
+},
+"name": "Endless Stair",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+],
+"globals": [
+"STAIRS"
+]
+},
+"JUNCTION": {
+"id": "JUNCTION",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "CLEARING"
+},
+"n": {
+"to": "ZORK2-STAIR"
+},
+"s": {
+"to": "CREEPY-CRAWL"
+},
+"e": {
+"to": "DAMP-PASSAGE"
+}
+},
+"name": "Junction",
+"flags": [
+"RLANDBIT"
+]
+},
+"CLEARING": {
+"id": "CLEARING",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"sw": {
+"to": "SHADOW-2"
+},
+"nw": {
+"to": "SLOPE"
+},
+"s": {
+"blocked": "A stone wall blocks your way."
+},
+"se": {
+"blocked": "A stone wall blocks your way."
+},
+"w": {
+"to": "CLIFF"
+},
+"e": {
+"to": "JUNCTION"
+}
+},
+"name": "Barren Area",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"RUBBLE",
+"STONE-WALL"
+]
+},
+"SLOPE": {
+"id": "SLOPE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"se": {
+"to": "CLEARING"
+},
+"u": {
+"to": "CLEARING"
+},
+"sw": {
+"to": "CLIFF-BASE"
+},
+"d": {
+"to": "CLIFF-BASE"
+}
+},
+"name": "Hairpin Loop",
+"globals": [
+"RUBBLE"
+],
+"flags": [
+"RLANDBIT"
+]
+},
+"CLIFF-BASE": {
+"id": "CLIFF-BASE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "You can't get up the rock face."
+},
+"s": {
+"to": "FLATHEAD-OCEAN"
+},
+"ne": {
+"to": "SLOPE"
+}
+},
+"name": "Cliff Base",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+],
+"globals": [
+"LEDGE"
+]
+},
+"CLIFF": {
+"id": "CLIFF",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"to": "CLIFF-LEDGE",
+"if": "ROPE-FLAG",
+"else": true
+},
+"u": {
+"blocked": "There's no tree here suitable for climbing."
+},
+"sw": {
+"to": "SHADOW-8"
+},
+"e": {
+"to": "CLEARING"
+}
+},
+"name": "Cliff",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+],
+"globals": [
+"GLOBAL-MAN",
+"RUBBLE",
+"STONE-WALL",
+"CLIFF-OBJECT"
+]
+},
+"CLIFF-LEDGE": {
+"id": "CLIFF-LEDGE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "You attempt the climb but slide back down."
+},
+"d": {
+"to": "CLIFF-BASE"
+}
+},
+"name": "Cliff Ledge",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+],
+"globals": [
+"RUBBLE",
+"GLOBAL-ROPE",
+"GLOBAL-MAN",
+"LEDGE",
+"CLIFF-OBJECT"
+]
+},
+"FOGGY-ROOM": {
+"id": "FOGGY-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "CREEPY-CRAWL"
+},
+"s": {
+"to": "LAKE-SHORE"
+},
+"w": {
+"to": "SHADOW-1"
+}
+},
+"name": "Foggy Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"LAKE-SHORE": {
+"id": "LAKE-SHORE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"se": {
+"to": "AQ-VIEW"
+},
+"d": {
+"to": "AQ-VIEW"
+},
+"s": {
+"blocked": "If you really want to enter the lake, you should say so."
+},
+"sw": {
+"blocked": "The sheer rock face prevents movement along the lake shore."
+},
+"n": {
+"to": "FOGGY-ROOM"
+}
+},
+"name": "Lake Shore",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+],
+"globals": [
+"LAKE",
+"STAIRS"
+]
+},
+"AQ-VIEW": {
+"id": "AQ-VIEW",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"nw": {
+"to": "LAKE-SHORE"
+},
+"u": {
+"to": "LAKE-SHORE"
+},
+"d": {
+"blocked": "The drop would be fatal."
+}
+},
+"name": "Aqueduct View",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"AQUEDUCT",
+"STAIRS"
+]
+},
+"ON-LAKE": {
+"id": "ON-LAKE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "LAKE-SHORE"
+},
+"s": {
+"to": "SOUTH-SHORE"
+},
+"se": {
+"blocked": "The swamp is impassable."
+},
+"e": {
+"blocked": "The swamp is impassable."
+},
+"ne": {
+"blocked": "The swamp is impassable."
+},
+"w": {
+"to": "FAR-SHORE"
+},
+"nw": {
+"to": "FAR-SHORE"
+},
+"sw": {
+"to": "SOUTH-SHORE"
+},
+"d": {
+"to": "IN-LAKE"
+}
+},
+"name": "On the Lake",
+"flags": [
+"RLANDBIT",
+"NONLANDBIT",
+"ONBIT"
+],
+"globals": [
+"LAKE",
+"FISH"
+]
+},
+"IN-LAKE": {
+"id": "IN-LAKE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"to": "ON-LAKE"
+},
+"d": {
+"blocked": "You are already at the bottom of the lake."
+},
+"n": {
+"to": "IN-LAKE"
+},
+"s": {
+"to": "IN-LAKE"
+},
+"e": {
+"to": "IN-LAKE"
+},
+"w": {
+"to": "IN-LAKE"
+},
+"ne": {
+"to": "IN-LAKE"
+},
+"nw": {
+"to": "IN-LAKE"
+},
+"se": {
+"to": "IN-LAKE"
+},
+"sw": {
+"to": "IN-LAKE"
+}
+},
+"name": "Underwater",
+"flags": [
+"RLANDBIT",
+"NONLANDBIT",
+"ONBIT"
+],
+"globals": [
+"LAKE",
+"FISH"
+]
+},
+"FAR-SHORE": {
+"id": "FAR-SHORE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"blocked": "If you want to enter the lake, you should say so."
+},
+"s": {
+"to": "VIEW-ROOM"
+}
+},
+"name": "Western Shore",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"LAKE"
+]
+},
+"VIEW-ROOM": {
+"id": "VIEW-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "FAR-SHORE"
+}
+},
+"name": "Scenic Vista",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+]
+},
+"LADDER-TOP": {
+"id": "LADDER-TOP",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"d": {
+"to": "LADDER-BOTTOM"
+}
+},
+"name": "Ladder Top",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"LADDER",
+"STAIRS"
+]
+},
+"LADDER-BOTTOM": {
+"id": "LADDER-BOTTOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "DEAD-END-5"
+},
+"w": {
+"to": "TIMBER-ROOM"
+},
+"u": {
+"to": "LADDER-TOP"
+}
+},
+"name": "Ladder Bottom",
+"flags": [
+"RLANDBIT"
+],
+"globals": [
+"LADDER"
+]
+},
+"DEAD-END-5": {
+"id": "DEAD-END-5",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "LADDER-BOTTOM"
+}
+},
+"name": "Dead End",
+"flags": [
+"RLANDBIT"
+]
+},
+"TIMBER-ROOM": {
+"id": "TIMBER-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"to": "LADDER-BOTTOM"
+},
+"w": {
+"to": "LOWER-SHAFT",
+"if": "EMPTY-HANDED",
+"else": true
+}
+},
+"name": "Timber Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"LOWER-SHAFT": {
+"id": "LOWER-SHAFT",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"s": {
+"to": "MACHINE-ROOM"
+},
+"out": {
+"to": "TIMBER-ROOM"
+},
+"e": {
+"to": "TIMBER-ROOM"
+}
+},
+"name": "Drafty Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"MACHINE-ROOM": {
+"id": "MACHINE-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+}
+},
+"name": "Machine Room",
+"flags": [
+"RLANDBIT"
+]
+},
+"ROOM-8": {
+"id": "ROOM-8",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"blocked": "You are repelled from the exit by a fierce wind."
+}
+},
+"name": "Room 8",
+"flags": [
+"RLANDBIT"
+]
+},
+"ZORK-IV": {
+"id": "ZORK-IV",
+"exits": {
+"in": {
+"raw": "ROOMS"
+}
+},
+"name": "Sacrificial Altar",
+"flags": [
+"ONBIT",
+"RLANDBIT"
+]
+},
+"SOUTH-SHORE": {
+"id": "SOUTH-SHORE",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"e": {
+"blocked": "The swamp is too thick."
+},
+"u": {
+"to": "DARK-1"
+},
+"n": {
+"blocked": "If you want to go into the lake, you should say so."
+},
+"s": {
+"to": "DARK-1"
+}
+},
+"name": "Southern Shore",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"LAKE"
+]
+},
+"DARK-1": {
+"id": "DARK-1",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "SOUTH-SHORE"
+},
+"s": {
+"to": "DARK-2"
+},
+"u": {
+"to": "DARK-2"
+},
+"d": {
+"to": "SOUTH-SHORE"
+}
+},
+"name": "Dark Place",
+"flags": [
+"RLANDBIT"
+]
+},
+"DARK-2": {
+"id": "DARK-2",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "DARK-1"
+},
+"e": {
+"to": "KEY-ROOM"
+},
+"u": {
+"to": "KEY-ROOM"
+},
+"d": {
+"to": "DARK-1"
+}
+},
+"name": "Dark Place",
+"flags": [
+"RLANDBIT"
+]
+},
+"KEY-ROOM": {
+"id": "KEY-ROOM",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"w": {
+"to": "DARK-2"
+},
+"d": {
+"to": "AQ-1",
+"if": "COVER-MOVED",
+"else": true
+}
+},
+"name": "Key Room",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+]
+},
+"AQ-1": {
+"id": "AQ-1",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"u": {
+"blocked": "The hole is too far above your head."
+},
+"s": {
+"blocked": "You can't climb the dried-up waterfall."
+},
+"n": {
+"to": "AQ-2"
+}
+},
+"name": "Aqueduct",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"AQUEDUCT",
+"WATER-CHANNEL",
+"MOSS"
+]
+},
+"AQ-2": {
+"id": "AQ-2",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "AQ-3",
+"if": "AQ-FLAG",
+"else": true
+},
+"s": {
+"to": "AQ-1"
+},
+"d": {
+"blocked": "It's a long way down...."
+}
+},
+"name": "High Arch",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"AQUEDUCT",
+"WATER-CHANNEL",
+"MOSS"
+]
+},
+"AQ-3": {
+"id": "AQ-3",
+"exits": {
+"in": {
+"raw": "ROOMS"
+},
+"n": {
+"to": "DAMP-PASSAGE"
+},
+"d": {
+"to": "DAMP-PASSAGE"
+},
+"s": {
+"to": "AQ-2",
+"if": "AQ-FLAG",
+"else": true
+}
+},
+"name": "Water Slide",
+"flags": [
+"RLANDBIT",
+"ONBIT"
+],
+"globals": [
+"AQUEDUCT",
+"WATER-CHANNEL",
+"MOSS"
+]
+}
+}
+}
