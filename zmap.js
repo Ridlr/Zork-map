@@ -163,7 +163,7 @@ const ICON_KEYS = [
 const ILAB = {sword: 'weapon', blade: 'blade', lamp: 'lamp', key: 'key', chest: 'chest', gem: 'gem', coins: 'coins', trinket: 'trinket', book: 'book', scroll: 'paper',
   bottle: 'bottle', food: 'food', rope: 'rope', bag: 'bag', boat: 'boat', bones: 'remains', egg: 'egg', tool: 'tool', idol: 'figurine', torch: 'torch', cup: 'vessel',
   case: 'case', rug: 'rug', table: 'table', box: 'box', mailbox: 'mailbox', bell: 'bell', candle: 'candles', coffin: 'coffin', statue: 'statue', machine: 'machine',
-  door: 'door', window: 'window', plant: 'plant', lump: 'lump', plank: 'wood', chain: 'chain', mirror: 'mirror', cloth: 'cloth', music: 'instrument', item: 'object'};
+  door: 'door (object)', window: 'window (object)', foe: 'foe', npc: 'person', beast: 'creature', plant: 'plant', lump: 'lump', plank: 'wood', chain: 'chain', mirror: 'mirror', cloth: 'cloth', music: 'instrument', item: 'object'};
 function iconFor(name) {
   const n = String(name).toLowerCase();
   if (/mailbox/.test(n)) return 'mailbox';
@@ -181,6 +181,46 @@ const DOORG = {
   arch: `<rect x="-9" y="-4" width="18" height="8" fill="#a8835a"/><path d="M-9-4v8M9-4v8" stroke="${INK}" stroke-width="2"/>`,
   door: `<rect x="-11" y="-3.5" width="22" height="7" fill="#8a5a2b" stroke="${INK}" stroke-width="1.3"/><circle cx="6" r="1.3" fill="${GOLD}"/>`
 };
+
+// ---------- marks ----------
+// Everything drawn over the terrain: key -> {l: legend label, d: draw fn, g: legend glyph built from d}.
+// render() draws marks only through M(key, svg), which also adds the key to the legend.
+const FONT = '"IM Fell English",Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif';
+const SST = `font-weight:700;fill:#5a1f12;stroke:${PARCH};stroke-width:2.6px;letter-spacing:.5px`;    // small labels: up, down, +N
+const QST = sz => `font:700 ${sz}px Georgia,serif;fill:#ffcf3f;stroke:${INK};stroke-width:3.4px`;    // ? badge
+const scl = (s, g) => `<g transform="scale(${s})">${g}</g>`, chip = c => `<rect x="-10" y="-7" width="20" height="14" rx="3" fill="${c}"/>`;
+const hatchG = (trap, up) => `<rect x="-8" y="-8" width="16" height="16" fill="${trap ? '#7a5634' : '#3b3934'}" stroke="${INK}" stroke-width="1.3"/>${trap ? `<path d="M-8 0h16" stroke="${INK}"/>` : `<path d="M-4-8v16M0-8v16M4-8v16" stroke="#9aa0a8" stroke-width="1.2"/>`}<path d="M-4 12l4 5 4-5z" transform="${up ? 'rotate(180)' : ''}" fill="${GOLD}" stroke="${INK}" stroke-width=".8"/>`;
+const GL = {};
+[
+  ['you', 'you', f => `${f ? `<circle r="13" fill="#f2c14e" opacity=".55" filter="${f}"/>` : ''}<circle r="8.5" fill="#c9952b" stroke="${INK}" stroke-width="1.8"/><circle r="4.2" fill="#fff1c2" stroke="${INK}" stroke-width=".8"/>`, d => scl(.85, d())],
+  ['eyes', 'you, in the dark', () => `<circle cx="-4" r="1.6" fill="#e8d24a"/><circle cx="4" r="1.6" fill="#e8d24a"/>`, d => GL.dark.d(0, 0, 9, 6.5) + scl(1.2, d())],
+  ['exit', 'exit', () => `<path d="M-6-7l11 7-11 7z" fill="${GOLD}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>`, d => scl(.9, d())],
+  ['updown', 'up / down', up => `<rect x="-8" y="-8" width="16" height="16" rx="1" fill="#a39b8b" stroke="${INK}" stroke-width="1.3"/><path d="${up ? 'M-6 5h12M-5 1h10M-4-3h8' : 'M-4 5h8M-5 1h10M-6-3h12'}" stroke="${INK}" stroke-width="1.6"/>`, d => scl(.85, d(1))],
+  ['trapud', 'trap door', up => hatchG(1, up), d => `<g transform="translate(0 -3) scale(.7)">${d()}</g>`],
+  ['grateud', 'grating', up => hatchG(0, up), d => `<g transform="translate(0 -3) scale(.7)">${d()}</g>`],
+  ['stairs', 'stairs / climb', p => `<path d="${p}" fill="none" stroke="${INK}" stroke-width="16" stroke-dasharray="1.6 4" opacity=".7"/>`, d => scl(.6, `<path d="M-14 0h28" stroke="#cdbb92" stroke-width="20"/>${d('M-14 0h28')}`)],
+  ...[['door', 'door'], ['window', 'window'], ['trap', 'trap door'], ['grate', 'grating'], ['sealed', 'sealed door'], ['arch', 'doorway']].map(([k, l]) => [k, l, () => DOORG[k], d => scl(k === 'trap' ? .75 : .8, d())]),
+  ['oneway', 'one way', tf => `<path d="M-5-6l7 6-7 6"${tf ? ` transform="${tf}"` : ''} fill="none" stroke="#9b2c1f" stroke-width="2.6" stroke-linecap="round"/>`, d => d('translate(1 0)')],
+  ['route', 'long passage', p => `<path d="${p}" fill="none" stroke="#c9b58a" stroke-width="2.2" stroke-dasharray="1 7" stroke-linecap="round" opacity=".75"/>`, d => chip('#050403') + d('M-7 0h14')],
+  ['dark', 'dark room', (x, y, rx, ry, f) => `<ellipse cx="${r0(x)}" cy="${r0(y)}" rx="${r0(rx)}" ry="${r0(ry)}" fill="#0b0907" opacity=".85"${f ? ` filter="${f}"` : ''}/>`, d => d(0, 0, 9, 6.5)],
+  ['air', 'open air', p => `<path d="${p}" fill="#fff" fill-opacity=".12" stroke="${INK}" stroke-width="1.2" stroke-dasharray="4 4"/>`, d => d('M-10-7h20v14h-20z')],
+  ['trees', 'trees', () => `<circle cx="4" cy="5" r="13" fill="#000" opacity=".28"/><path d="M-11 0a5 5 0 0 1 4-8a5 5 0 0 1 8-3a5 5 0 0 1 9 4a5 5 0 0 1 0 9a5 5 0 0 1-7 6a5 5 0 0 1-9-1a5 5 0 0 1-5-7z" fill="#4a5a30" stroke="${INK}" stroke-width="1.2"/><path d="M-6-3a4 4 0 0 1 7-4a4 4 0 0 1 4 4" fill="none" stroke="#7d8f50" stroke-width="2.2" stroke-linecap="round"/><circle r="1.4" fill="${INK}" opacity=".6"/>`, d => scl(.55, d())],
+  ['tufts', 'grass', (x, y) => `<path d="M${r0(x)} ${r0(y)}l2-6 2 6M${r0(x + 3)} ${r0(y)}l3-5" fill="none" stroke="#3f4a22" stroke-width="1"/>`, d => scl(1.4, d(-6, 3) + d(1, 4))],
+  ['rocks', 'rocks', (x, y) => `<path d="M${r0(x)} ${r0(y)}l4-3 5 1 1 4-6 2z" fill="#9c8a6a" stroke="${INK}" stroke-width=".8"/>`, d => d(-11, 2) + d(0, -1)],
+  ['dots', 'sand', (x, y) => `<circle cx="${r0(x)}" cy="${r0(y)}" r="1.2" fill="${INK}" opacity=".5"/>`, d => chip('#d8c28f') + [[-6, -3], [-2, 3], [3, -2], [6, 3], [-6, 4]].map(p => d(...p)).join('')],
+  ['hedges', 'hedge', p => `<path d="${p}" fill="none" stroke="#000" stroke-width="15" opacity=".3" transform="translate(3 3)"/><path d="${p}" fill="none" stroke="${INK}" stroke-width="14" stroke-linecap="round"/><path d="${p}" fill="none" stroke="#4d6130" stroke-width="11" stroke-linecap="round"/><path d="${p}" fill="none" stroke="#7d9150" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/>`, d => scl(.55, d('M-10 0h20'))],
+  ['columns', 'pillars', (x, y) => `<circle cx="${r0(x)}" cy="${r0(y)}" r="5" fill="#e6dfcf" stroke="${INK}" stroke-width="1.2"/>`, d => scl(.8, d(-6, 0) + d(6, 0))],
+  ['lava', 'lava', (x, y, rx, ry) => `<ellipse cx="${r0(x)}" cy="${r0(y)}" rx="${r0(rx)}" ry="${r0(ry)}" fill="#e0662b" stroke="#7a1f0e" stroke-width="2"/>`, d => d(0, 0, 9, 6)],
+  ['runes', 'floor markings', (x, y, r) => `<circle cx="${r0(x)}" cy="${r0(y)}" r="${r0(r)}" fill="none" stroke="#5b3d78" stroke-width="1.4" stroke-dasharray="3 2"/>`, d => d(0, 0, 7)],
+  ['crystals', 'crystals', (x, y) => `<path d="M${r0(x)} ${r0(y)}l3-8 3 8z" fill="#b9e0e6" stroke="${INK}" stroke-width=".7"/>`, d => scl(1.2, d(-8, 4) + d(-3, 6) + d(2, 3))],
+  ['mist', 'mist', (x, y) => `<path d="M${r0(x + 8)} ${r0(y - 8)}q10-8 20 0t20 0M${r0(x + 14)} ${r0(y + 6)}q10-8 20 0t20 0" fill="none" stroke="#fff" stroke-width="1.6" opacity=".55"/>`, d => chip('#8f8167') + scl(.5, d(-31, 2))],
+  ['timber', 'beams', (x, y, w) => `<path d="M${r0(x + 6)} ${r0(y - 12)}h${r0(w - 12)}M${r0(x + 6)} ${r0(y + 12)}h${r0(w - 12)}" stroke="#6b4a2a" stroke-width="4" opacity=".8"/>`, d => scl(.55, d(-20, 0, 40))],
+  ['cracks', 'cracks', (x, y) => `<path d="M${r0(x + 10)} ${r0(y + 14)}l12 8 6 14 14 4" fill="none" stroke="#7e9ba3" stroke-width="1"/>`, d => scl(.6, d(-26, -27))],
+  ['bolts', 'rivets', (x, y, w) => `<path d="M${r0(x + 6)} ${r0(y + 6)}h${r0(w - 12)}" stroke="#5c5a55" stroke-width="2" stroke-dasharray="2 8"/>`, d => d(-16, -6, 32)],
+  ['q', 'not examined', null, () => `<text y="6" style="${QST(17)};paint-order:stroke;text-anchor:middle">?</text>`],
+  ['more', 'more objects', null, () => `<text y="4" style="font-size:11px;${SST};font-family:${FONT.replace(/"/g, "'")};paint-order:stroke;text-anchor:middle">+2</text>`]
+].forEach(([k, l, d, g]) => GL[k] = {l, d, g});
+const legendEntry = k => k.startsWith('i:') ? (ICON[k.slice(2)] && ILAB[k.slice(2)] ? [k, ILAB[k.slice(2)], scl(.95, ICON[k.slice(2)])] : null) : GL[k] ? [k, GL[k].l, GL[k].g(GL[k].d)] : null;
 
 // ---------- utils ----------
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -263,7 +303,9 @@ function render(atlas, st, opt) {
   const G = {}; vis.forEach(k => G[k] = geom(k, rooms[k]));
 
   // ---- exits -> corridors & stubs
-  const links = [], stubs = [], doors = [], stairs = [], LG = new Set();   // LG: marker types drawn, for the legend
+  const links = [], stubs = [], doors = [], stairs = [];
+  // every mark goes through M: it records the key for the legend (audit mode also tags it); B tags terrain and labels in audit mode
+  const A = opt.audit, LG = new Set(), M = (k, s) => { LG.add(k); return A ? `<g data-k="${k}">${s}</g>` : s; }, B = (k, s) => A ? `<g data-b="${k}">${s}</g>` : s;
   const done = new Set();
   const exKnown = (k, dir, e) => {
     if (/!$/.test(e.k) && !found.has(k + ':' + dir)) return false;    // secret, not found
@@ -395,7 +437,7 @@ function render(atlas, st, opt) {
   const join = a => a.join('');
 
   // background void
-  W(`<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#050403"/>`);
+  W(B('void', `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#050403"/>`));
   // reveal mask geometry
   const mk = [];
   for (const k of vis) { const g = G[k]; if (!inView(g)) continue; const pad = g.fam === 'open' ? 6 : 26; mk.push(`<rect x="${r0(g.x0 - pad)}" y="${r0(g.y0 - pad)}" width="${r0(g.w + 2 * pad)}" height="${r0(g.h + 2 * pad)}" rx="30"/>`); }
@@ -408,6 +450,7 @@ function render(atlas, st, opt) {
   defs.push(`<filter color-interpolation-filters="sRGB" id="${id('b')}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5"/></filter>`);
 
   W(`<g mask="url(#${id('m')})">`);
+  if (A) W('<g data-b="terrain">');
   W(`<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="${PARCH}" filter="url(#${id('pp')})"/>`);
 
   // --- open terrain ground: patches with ink outline, trails
@@ -469,21 +512,20 @@ function render(atlas, st, opt) {
     defs.push(`<mask id="${id('fm')}" maskUnits="userSpaceOnUse" x="${vx}" y="${vy}" width="${vw}" height="${vh}">${gR('fill="#fff"')}${gC('fill="none" stroke="#fff" stroke-width="20"')}</mask>`);
     W(`<g mask="url(#${id('fm')})" opacity=".5"><g filter="url(#${id('b')})" fill="none" stroke="#000" stroke-width="12">${allR}</g></g>`);
   }
+  if (A) W('</g>');
   // long jumps: dotted route line with short stubs at both ends
-  if (routes.length) LG.add('route');
   const routeSvg = routes.map(l => {
     const pa = l.a.anchor(l.da), pb = l.b.anchor(l.db), va = pa[2], vb = pb[2];
-    return (`<path d="M${r0(pa[0])} ${r0(pa[1])}C${r0(pa[0] + va[0] * 60)} ${r0(pa[1] + va[1] * 60)} ${r0(pb[0] + vb[0] * 60)} ${r0(pb[1] + vb[1] * 60)} ${r0(pb[0])} ${r0(pb[1])}" fill="none" stroke="#c9b58a" stroke-width="2.2" stroke-dasharray="1 7" stroke-linecap="round" opacity=".75"/>`);
+    return M('route', GL.route.d(`M${r0(pa[0])} ${r0(pa[1])}C${r0(pa[0] + va[0] * 60)} ${r0(pa[1] + va[1] * 60)} ${r0(pb[0] + vb[0] * 60)} ${r0(pb[1] + vb[1] * 60)} ${r0(pb[0])} ${r0(pb[1])}`));
   }).join('');
   // stairs along vertical links
-  for (const sc2 of stairC) W(`<path d="${sc2.d}" fill="none" stroke="${INK}" stroke-width="16" stroke-dasharray="1.6 4" opacity=".7"/>`);
+  for (const sc2 of stairC) W(M('stairs', GL.stairs.d(sc2.d)));
   // self-loop arrows / one-way chevrons
   for (const l of oneway) {
     if (!inView(l.a)) continue;
-    LG.add('oneway');
     const pa = l.a.anchor(l.da), pb = l.b.anchor(l.db), mx = (pa[0] + pb[0]) / 2 + (pa[2][0] + pb[2][0]) * 12, my = (pa[1] + pb[1]) / 2 + (pa[2][1] + pb[2][1]) * 12;
     const ang = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]) * 180 / Math.PI;
-    W(`<path d="M-5-6l7 6-7 6" transform="translate(${r0(mx)} ${r0(my)}) rotate(${r0(ang)})" fill="none" stroke="#9b2c1f" stroke-width="2.6" stroke-linecap="round"/>`);
+    W(M('oneway', GL.oneway.d(`translate(${r0(mx)} ${r0(my)}) rotate(${r0(ang)})`)));
   }
 
   // --- per-room decorations
@@ -503,14 +545,12 @@ function render(atlas, st, opt) {
         let clear = true;
         for (const v of lanes) { const along = dx * v[0] + dy * v[1], perp = Math.abs(dx * v[1] - dy * v[0]); if (along > 0 && perp < 15) clear = false; }
         if (!clear) continue;
-        deco.push(`<use href="#${id('tr')}" transform="translate(${r0(tx)} ${r0(ty)}) scale(${f1(.75 + R() * .45)}) rotate(${r0(R() * 360)})"/>`);
+        deco.push(M('trees', `<use href="#${id('tr')}" transform="translate(${r0(tx)} ${r0(ty)}) scale(${f1(.75 + R() * .45)}) rotate(${r0(R() * 360)})"/>`));
       }
     } else if (dk === 'tufts' || dk === 'rocks' || dk === 'dots') {
       for (let i = 0; i < 5; i++) {
         const tx = g.x0 + g.w * (.15 + R() * .7), ty = g.y0 + g.h * (.15 + R() * .7);
-        deco.push(dk === 'rocks' ? `<path d="M${r0(tx)} ${r0(ty)}l4-3 5 1 1 4-6 2z" fill="#9c8a6a" stroke="${INK}" stroke-width=".8"/>`
-          : dk === 'dots' ? `<circle cx="${r0(tx)}" cy="${r0(ty)}" r="1.2" fill="${INK}" opacity=".5"/>`
-          : `<path d="M${r0(tx)} ${r0(ty)}l2-6 2 6M${r0(tx + 3)} ${r0(ty)}l3-5" fill="none" stroke="#3f4a22" stroke-width="1"/>`);
+        deco.push(M(dk, GL[dk].d(tx, ty)));
       }
     } else if (dk === 'hedges') {
       const [a0, b0, a1, b1] = g.z, ex = rooms[k].x || {}, segs = [];
@@ -521,36 +561,35 @@ function render(atlas, st, opt) {
       };
       side('n', a0, b0, a1, b0); side('s', a0, b1, a1, b1); side('w', a0, b0, a0, b1); side('e', a1, b0, a1, b1);
       const hd = segs.join('');
-      deco.push(`<path d="${hd}" fill="none" stroke="#000" stroke-width="15" opacity=".3" transform="translate(3 3)"/><path d="${hd}" fill="none" stroke="${INK}" stroke-width="14" stroke-linecap="round"/><path d="${hd}" fill="none" stroke="#4d6130" stroke-width="11" stroke-linecap="round"/><path d="${hd}" fill="none" stroke="#7d9150" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/>`);
+      deco.push(M(dk, GL.hedges.d(hd)));
     } else if (dk === 'columns') {
       const c = 10;
-      for (const [px, py] of [[g.x0 + c, g.y0 + c], [g.x1 - c, g.y0 + c], [g.x0 + c, g.y1 - c], [g.x1 - c, g.y1 - c]]) deco.push(`<circle cx="${r0(px)}" cy="${r0(py)}" r="5" fill="#e6dfcf" stroke="${INK}" stroke-width="1.2"/>`);
+      for (const [px, py] of [[g.x0 + c, g.y0 + c], [g.x1 - c, g.y0 + c], [g.x0 + c, g.y1 - c], [g.x1 - c, g.y1 - c]]) deco.push(M(dk, GL.columns.d(px, py)));
     } else if (dk === 'lava') {
-      deco.push(`<ellipse cx="${r0(g.cx + g.w * .15)}" cy="${r0(g.cy - g.h * .15)}" rx="${r0(g.w * .14)}" ry="${r0(g.h * .1)}" fill="#e0662b" stroke="#7a1f0e" stroke-width="2"/>`);
+      deco.push(M(dk, GL.lava.d(g.cx + g.w * .15, g.cy - g.h * .15, g.w * .14, g.h * .1)));
     } else if (dk === 'runes') {
       const rr = Math.min(g.w, g.h) * .3;
-      deco.push(`<circle cx="${r0(g.cx)}" cy="${r0(g.cy - 4)}" r="${r0(rr)}" fill="none" stroke="#5b3d78" stroke-width="1.4" stroke-dasharray="3 2"/>`);
+      deco.push(M(dk, GL.runes.d(g.cx, g.cy - 4, rr)));
     } else if (dk === 'crystals') {
-      for (let i = 0; i < 4; i++) { const tx = g.x0 + g.w * (.2 + R() * .6), ty = g.y0 + g.h * (.2 + R() * .5); deco.push(`<path d="M${r0(tx)} ${r0(ty)}l3-8 3 8z" fill="#b9e0e6" stroke="${INK}" stroke-width=".7"/>`); }
+      for (let i = 0; i < 4; i++) { const tx = g.x0 + g.w * (.2 + R() * .6), ty = g.y0 + g.h * (.2 + R() * .5); deco.push(M(dk, GL.crystals.d(tx, ty))); }
     } else if (dk === 'mist') {
-      deco.push(`<path d="M${r0(g.x0 + 8)} ${r0(g.cy - 8)}q10-8 20 0t20 0M${r0(g.x0 + 14)} ${r0(g.cy + 6)}q10-8 20 0t20 0" fill="none" stroke="#fff" stroke-width="1.6" opacity=".55"/>`);
+      deco.push(M(dk, GL.mist.d(g.x0, g.cy)));
     } else if (dk === 'timber') {
-      deco.push(`<path d="M${r0(g.x0 + 6)} ${r0(g.cy - 12)}h${r0(g.w - 12)}M${r0(g.x0 + 6)} ${r0(g.cy + 12)}h${r0(g.w - 12)}" stroke="#6b4a2a" stroke-width="4" opacity=".8"/>`);
+      deco.push(M(dk, GL.timber.d(g.x0, g.cy, g.w)));
     } else if (dk === 'cracks') {
-      deco.push(`<path d="M${r0(g.x0 + 10)} ${r0(g.y0 + 14)}l12 8 6 14 14 4" fill="none" stroke="#7e9ba3" stroke-width="1"/>`);
+      deco.push(M(dk, GL.cracks.d(g.x0, g.y0)));
     } else if (dk === 'bolts') {
-      deco.push(`<path d="M${r0(g.x0 + 6)} ${r0(g.y0 + 6)}h${r0(g.w - 12)}" stroke="#5c5a55" stroke-width="2" stroke-dasharray="2 8"/>`);
+      deco.push(M(dk, GL.bolts.d(g.x0, g.y0, g.w)));
     }
-    if (g.fam === 'air') deco.push(`<path d="${g.d}" fill="#fff" fill-opacity=".12" stroke="${INK}" stroke-width="1.2" stroke-dasharray="4 4"/>`);
+    if (g.fam === 'air') deco.push(M('air', GL.air.d(g.d)));
   }
-  if (treeUsed) defs.push(`<g id="${id('tr')}"><circle cx="4" cy="5" r="13" fill="#000" opacity=".28"/><path d="M-11 0a5 5 0 0 1 4-8a5 5 0 0 1 8-3a5 5 0 0 1 9 4a5 5 0 0 1 0 9a5 5 0 0 1-7 6a5 5 0 0 1-9-1a5 5 0 0 1-5-7z" fill="#4a5a30" stroke="${INK}" stroke-width="1.2"/><path d="M-6-3a4 4 0 0 1 7-4a4 4 0 0 1 4 4" fill="none" stroke="#7d8f50" stroke-width="2.2" stroke-linecap="round"/><circle r="1.4" fill="${INK}" opacity=".6"/></g>`);
+  if (treeUsed) defs.push(`<g id="${id('tr')}">${GL.trees.d()}</g>`);
   W(join(deco));
 
   // --- blind rooms (visited in darkness)
   for (const k of vis) {
     if (!blind.has(k)) continue; const g = G[k]; if (!inView(g)) continue;
-    LG.add('dark');
-    W(`<ellipse cx="${r0(g.cx)}" cy="${r0(g.cy)}" rx="${r0(g.w * .55)}" ry="${r0(g.h * .55)}" fill="#0b0907" opacity=".85" filter="url(#${id('b')})"/>`);
+    W(M('dark', GL.dark.d(g.cx, g.cy, g.w * .55, g.h * .55, `url(#${id('b')})`)));
   }
 
   // --- stub markers, doors, stairs
@@ -558,7 +597,7 @@ function render(atlas, st, opt) {
   for (const {s, sp} of stubOut) {
     const [ex, ey] = sp.end, v = sp.v, ang = Math.atan2(v[1], v[0]) * 180 / Math.PI;
     triUsed = true;
-    mark.push(`<use href="#${id('tri')}" transform="translate(${r0(ex - v[0] * 8)} ${r0(ey - v[1] * 8)}) rotate(${r0(ang)})"/>`);
+    mark.push(M('exit', `<use href="#${id('tri')}" transform="translate(${r0(ex - v[0] * 8)} ${r0(ey - v[1] * 8)}) rotate(${r0(ang)})"/>`));
     if (s.kind) doors.push({a: s.a, dir: s.dir, kind: s.kind});
   }
   for (const l of links) if (l.kind && DV[l.da] && inView(l.a)) doors.push({a: l.a, dir: l.da, kind: l.kind});
@@ -568,7 +607,7 @@ function render(atlas, st, opt) {
     const v = p[2], x = p[0] + v[0] * 6, y = p[1] + v[1] * 6, ang = Math.atan2(v[1], v[0]) * 180 / Math.PI + 90;
     const tf = `transform="translate(${r0(x)} ${r0(y)}) rotate(${r0(ang)})"`;
     const dk = dr.kind === 'boarded' || dr.kind === 'nailed' ? 'sealed' : DOORG[dr.kind] ? dr.kind : 'door';
-    LG.add(dk); mark.push(`<g ${tf}>${DOORG[dk]}</g>`);
+    mark.push(M(dk, `<g ${tf}>${GL[dk].d()}</g>`));
   }
   // in-room stair glyphs (vertical exits to unseen places)
   const corner = {u: [1, -1], d: [1, 1], in: [-1, 1], out: [-1, 1]};
@@ -577,22 +616,19 @@ function render(atlas, st, opt) {
     if (!inView(s.a)) continue;
     const c = corner[s.dir] || [-1, -1], n = scount[s.a.id + s.dir] = (scount[s.a.id + s.dir] || 0) + 1;
     if (n > 1) continue;
-    LG.add('updown'); if (s.kind === 'grate' || s.kind === 'trap') LG.add(s.kind);
+    const sk = s.kind === 'grate' ? 'grateud' : s.kind === 'trap' ? 'trapud' : 'updown';
     const x = c[0] > 0 ? s.a.x1 - 13 : s.a.x0 + 13, y = c[1] > 0 ? s.a.y1 - 13 : s.a.y0 + 13;
     const lbl = s.dir === 'u' ? 'up' : s.dir === 'd' ? 'down' : s.dir;
-    const steps = s.dir === 'u' ? 'M-6 5h12M-5 1h10M-4-3h8' : 'M-4 5h8M-5 1h10M-6-3h12';
-    if (s.kind === 'grate' || s.kind === 'trap') mark.push(`<g transform="translate(${r0(x)} ${r0(y)})"><rect x="-8" y="-8" width="16" height="16" fill="${s.kind === 'trap' ? '#7a5634' : '#3b3934'}" stroke="${INK}" stroke-width="1.3"/>${s.kind === 'grate' ? `<path d="M-4-8v16M0-8v16M4-8v16" stroke="#9aa0a8" stroke-width="1.2"/>` : `<path d="M-8 0h16" stroke="${INK}"/>`}<path d="M-4 12l4 5 4-5z" transform="${s.dir === 'u' ? 'rotate(180)' : ''}" fill="${GOLD}" stroke="${INK}" stroke-width=".8"/></g>`);
-    else mark.push(`<g transform="translate(${r0(x)} ${r0(y)})"><rect x="-8" y="-8" width="16" height="16" rx="1" fill="#a39b8b" stroke="${INK}" stroke-width="1.3"/><path d="${steps}" stroke="${INK}" stroke-width="1.6"/></g>`);
-    mark.push(`<text x="${r0(x)}" y="${r0(y + (c[1] > 0 ? -12 : 21))}" class="${id('s')}">${lbl}</text>`);
+    mark.push(M(sk, `<g transform="translate(${r0(x)} ${r0(y)})">${GL[sk].d(s.dir === 'u')}</g>`));
+    mark.push(M(sk, `<text x="${r0(x)}" y="${r0(y + (c[1] > 0 ? -12 : 21))}" class="${id('s')}">${lbl}</text>`));
   }
   // vertical link labels
   for (const {l} of stairC) {
     if (!inView(l.a)) continue;
-    const p = l.a.anchor(l.da), v = p[2]; LG.add('updown');
-    mark.push(`<text x="${r0(p[0] + v[0] * 22 + (v[0] ? 0 : 14))}" y="${r0(p[1] + v[1] * 22 + 4)}" class="${id('s')}">${l.vert === 'u' ? 'up' : 'down'}</text>`);
+    const p = l.a.anchor(l.da), v = p[2];
+    mark.push(M('stairs', `<text x="${r0(p[0] + v[0] * 22 + (v[0] ? 0 : 14))}" y="${r0(p[1] + v[1] * 22 + 4)}" class="${id('s')}">${l.vert === 'u' ? 'up' : 'down'}</text>`));
   }
-  if (triUsed) LG.add('exit');
-  if (triUsed) defs.push(`<path id="${id('tri')}" d="M-6-7l11 7-11 7z" fill="${GOLD}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>`);
+  if (triUsed) defs.push(GL.exit.d().replace('<path', `<path id="${id('tri')}"`));
   W(join(mark));
 
   // --- items
@@ -603,11 +639,10 @@ function render(atlas, st, opt) {
     const n = list.length, sp = Math.min(19, (g.w - 14) / n), y = g.cy - Math.min(14, g.h * .16), x0 = g.cx - sp * (n - 1) / 2;
     list.forEach((nm, i) => {
       const ic = n === 5 && i === 4 && (seen[k] || []).length > 5 ? null : iconFor(nm);
-      if (ic) { usedIcons.add(ic); it.push(`<use href="#${id('i' + ic)}" x="${r0(x0 + i * sp)}" y="${r0(y)}"/>`); if (exam && !exam.has(nm)) qs.push(`<text x="${r0(x0 + i * sp + 8)}" y="${r0(y - 3)}" class="${id('q')}">?</text>`); }
-      else it.push(`<text x="${r0(x0 + i * sp)}" y="${r0(y + 4)}" class="${id('s')}">+${(seen[k] || []).length - 4}</text>`);
+      if (ic) { usedIcons.add(ic); it.push(M('i:' + ic, `<use href="#${id('i' + ic)}" x="${r0(x0 + i * sp)}" y="${r0(y)}"/>`)); if (exam && !exam.has(nm)) qs.push(M('q', `<text x="${r0(x0 + i * sp + 8)}" y="${r0(y - 3)}" class="${id('q')}">?</text>`)); }
+      else it.push(M('more', `<text x="${r0(x0 + i * sp)}" y="${r0(y + 4)}" class="${id('s')}">+${(seen[k] || []).length - 4}</text>`));
     });
   }
-  if (qs.length) LG.add('q'); for (const c of ['foe', 'npc', 'beast']) if (usedIcons.has(c)) LG.add(c);
   for (const ic of usedIcons) defs.push(`<g id="${id('i' + ic)}">${ICON[ic]}</g>`);
   W(join(it));
   W(`</g>`); // end reveal mask
@@ -619,11 +654,10 @@ function render(atlas, st, opt) {
 
   // --- player marker
   if (hg) {
-    LG.add('you');
-    if (blind.has(here)) W(`<g transform="translate(${r0(hg.cx)} ${r0(hg.cy - 14)})"><circle cx="-4" r="1.6" fill="#e8d24a"/><circle cx="4" r="1.6" fill="#e8d24a"/></g>`);
-    else if (hg.fam !== 'open' && hg.fam !== 'water' && hg.fam !== 'air') W(`<path d="${hg.d}" fill="none" stroke="#f2c14e" stroke-width="3" opacity=".9"/>`);
+    if (blind.has(here)) W(M('eyes', `<g transform="translate(${r0(hg.cx)} ${r0(hg.cy - 14)})">${GL.eyes.d()}</g>`));
+    else if (hg.fam !== 'open' && hg.fam !== 'water' && hg.fam !== 'air') W(M('you', `<path d="${hg.d}" fill="none" stroke="#f2c14e" stroke-width="3" opacity=".9"/>`));
     const py = hg.cy + (hg.h > 60 ? hg.h * .08 : 2);
-    W(`<g transform="translate(${r0(hg.cx)} ${r0(py)})"><circle r="13" fill="#f2c14e" opacity=".55" filter="url(#${id('b')})"/><circle r="8.5" fill="#c9952b" stroke="${INK}" stroke-width="1.8"/><circle r="4.2" fill="#fff1c2" stroke="${INK}" stroke-width=".8"/></g>`);
+    W(M('you', `<g transform="translate(${r0(hg.cx)} ${r0(py)})">${GL.you.d(`url(#${id('b')})`)}</g>`));
   }
   W(join(qs));                         // unexamined objects: yellow ?
   // --- labels
@@ -642,41 +676,23 @@ function render(atlas, st, opt) {
     lab.push(`<text x="${r0(g.cx)}" y="${r0(yy)}" class="${id('l')}">${lines.map((t, i) => `<tspan x="${r0(g.cx)}" dy="${i ? 13 : 0}">${esc(t)}</tspan>`).join('')}</text>`);
   }
   for (const [, s] of structs) if (s.n && opt.structLabels) lab.push(`<text x="${s.b[0] + s.b[2] / 2}" y="${s.b[1] - 8}" class="${id('l')}">${esc(s.n)}</text>`);
-  W(join(lab));
+  W(B('label', join(lab)));
   // vignette
   defs.push(`<radialGradient id="${id('v')}"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>`);
-  W(`<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#${id('v')})"/>`);
+  W(B('vignette', `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#${id('v')})"/>`));
 
   const ls = Math.min(1.3, Math.max(1, sc * .6)), fs = f1(12.5 * ls), fss = f1(10 * ls);
-  const style = `<style>#${pre} text{font-family:"IM Fell English",Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;text-anchor:middle;paint-order:stroke;stroke-linejoin:round}#${pre} .${id('l')}{font-size:${fs}px;font-style:italic;font-weight:600;fill:${INK};stroke:${PARCH};stroke-width:3.2px}#${pre} .${id('s')}{font-size:${fss}px;font-weight:700;fill:#5a1f12;stroke:${PARCH};stroke-width:2.6px;letter-spacing:.5px}#${pre} .${id('q')}{font:700 ${r0(17 * Math.max(1, fs / 12.5))}px Georgia,serif;fill:#ffcf3f;stroke:${INK};stroke-width:3.4px}</style>`;
+  const style = `<style>#${pre} text{font-family:${FONT};text-anchor:middle;paint-order:stroke;stroke-linejoin:round}#${pre} .${id('l')}{font-size:${fs}px;font-style:italic;font-weight:600;fill:${INK};stroke:${PARCH};stroke-width:3.2px}#${pre} .${id('s')}{font-size:${fss}px;${SST}}#${pre} .${id('q')}{${QST(r0(17 * Math.max(1, fs / 12.5)))}}</style>`;
   const svg = `<svg ${opt.xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}id="${pre}" viewBox="${vx} ${vy} ${vw} ${vh}" width="100%" style="display:block;border-radius:10px">${style}<defs>${defs.join('')}</defs>${out.join('')}</svg>`;
-  const legend = LEG.map(e => e[0]).filter(k => LG.has(k)).concat(Object.keys(ICON).filter(k => usedIcons.has(k) && !LG.has(k) && ILAB[k]).map(k => 'i:' + k));   // item icons as i:<icon>
+  const legend = Object.keys(GL).concat(Object.keys(ICON).map(k => 'i:' + k)).filter(k => LG.has(k));   // exactly the marks drawn
   return {svg, view: [vx, vy, vw, vh], sheet, legend};
 }
 
 // ---------- legend ----------
-const LEG = [
-  ['you', 'you', `<circle r="7.5" fill="#c9952b" stroke="${INK}" stroke-width="1.6"/><circle r="3.6" fill="#fff1c2" stroke="${INK}" stroke-width=".8"/>`],
-  ['exit', 'exit', `<path d="M-5-6l10 6-10 6z" fill="${GOLD}" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/>`],
-  ['updown', 'up / down', `<rect x="-7" y="-7" width="14" height="14" rx="1" fill="#a39b8b" stroke="${INK}" stroke-width="1.2"/><path d="M-5 4h10M-4 0.5h8M-3-3h6" stroke="${INK}" stroke-width="1.4"/>`],
-  ['door', 'door', `<g transform="scale(.8)">${DOORG.door}</g>`],
-  ['window', 'window', `<g transform="scale(.8)">${DOORG.window}</g>`],
-  ['trap', 'trap door', `<g transform="scale(.75)">${DOORG.trap}</g>`],
-  ['grate', 'grating', `<g transform="scale(.8)">${DOORG.grate}</g>`],
-  ['sealed', 'sealed door', `<g transform="scale(.8)">${DOORG.sealed}</g>`],
-  ['arch', 'doorway', `<g transform="scale(.8)">${DOORG.arch}</g>`],
-  ['oneway', 'one way', `<path d="M-3-6l6 6-6 6" fill="none" stroke="#9b2c1f" stroke-width="2.4" stroke-linecap="round"/>`],
-  ['route', 'long passage', `<path d="M-9 0h18" stroke="#8a744c" stroke-width="2.2" stroke-dasharray="1 5" stroke-linecap="round"/>`],
-  ['dark', 'dark room', `<ellipse rx="9" ry="6.5" fill="#0b0907" opacity=".85"/>`],
-  ['q', 'not examined', `<text y="6" style="font:700 17px Georgia,serif;fill:#ffcf3f;stroke:${INK};stroke-width:3px;paint-order:stroke;text-anchor:middle">?</text>`],
-  ['foe', 'foe', `<g transform="scale(.9)">${ICON.foe}</g>`],
-  ['npc', 'person', `<g transform="scale(.9)">${ICON.npc}</g>`],
-  ['beast', 'creature', `<g transform="scale(.9)">${ICON.beast}</g>`]
-];
-// keys -> {svg, h}: parchment strip listing only the marker types on the map
+// keys (render().legend) -> {svg, h}: parchment strip, one entry per mark drawn on the map
 function renderLegend(keys, opt) {
   opt = opt || {};
-  const ks = new Set(keys || []), ent = LEG.filter(e => ks.has(e[0])).concat([...ks].filter(k => k.startsWith('i:') && ICON[k.slice(2)] && ILAB[k.slice(2)]).map(k => [k, ILAB[k.slice(2)], `<g transform="scale(.95)">${ICON[k.slice(2)]}</g>`]));
+  const ent = [...new Set(keys || [])].map(legendEntry).filter(Boolean);
   if (!ent.length) return {svg: '', h: 0};
   const pre = opt.idp || ('zl' + (hash(ent.map(e => e[0]).join()) % 1296).toString(36)), id = n => pre + n, W = 400, RH = 22, out = [];
   let x = 14, row = 0;
@@ -688,7 +704,7 @@ function renderLegend(keys, opt) {
     x += w;
   }
   const H = 16 + row * RH + 14;
-  const style = `<style>#${pre} .${id('t')}{font-family:"IM Fell English",Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;font-size:12.5px;font-style:italic;fill:${INK}}</style>`;
+  const style = `<style>#${pre} .${id('t')}{font-family:${FONT};font-size:12.5px;font-style:italic;fill:${INK}}</style>`;
   const defs = `<filter color-interpolation-filters="sRGB" id="${id('p')}" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".006" numOctaves="5" seed="11"/><feColorMatrix values=".55 0 0 0 .47 .53 0 0 0 .4 .46 0 0 0 .27 0 0 0 0 1"/></filter>`;
   const svg = `<svg ${opt.xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}id="${pre}" viewBox="0 0 ${W} ${H}" width="100%" style="display:block;border-radius:8px;margin-top:6px">${style}<defs>${defs}</defs>` +
     `<rect width="${W}" height="${H}" rx="8" fill="${PARCH}" filter="url(#${id('p')})"/><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="8" fill="none" stroke="${INK}" stroke-width="2"/>${out.join('')}</svg>`;
@@ -754,13 +770,13 @@ function renderInv(d, opt) {
     `<radialGradient id="${id('pv')}"><stop offset=".55" stop-color="#7a5a32" stop-opacity="0"/><stop offset="1" stop-color="#7a5a32" stop-opacity=".45"/></radialGradient><radialGradient id="${id('sv')}"><stop offset=".6" stop-color="#3d2a14" stop-opacity="0"/><stop offset="1" stop-color="#3d2a14" stop-opacity=".4"/></radialGradient>` +
     `<linearGradient id="${id('bn')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b981"/><stop offset=".5" stop-color="#c29a5e"/><stop offset="1" stop-color="#9c7440"/></linearGradient><linearGradient id="${id('rl')}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d5a2e"/><stop offset=".45" stop-color="#e0c592"/><stop offset="1" stop-color="#6e4b23"/></linearGradient>` +
     grain('wh', 0) + grain('wv', 1) + [...used].map(ic => `<g id="${id('i' + ic)}">${ICON[ic]}</g>`).join('');
-  const style = `<style>#${pre} text{font-family:"IM Fell English",Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;fill:${INK}}#${pre} .${id('h')}{font-size:19px;letter-spacing:7px;text-anchor:middle;fill:#8a5a2b;stroke:#3d2a14;stroke-width:.6px}#${pre} .${id('b')}{font-size:13px;font-weight:700;text-anchor:middle;fill:#3d2a14}#${pre} .${id('n')}{font-size:12.5px;font-style:italic}#${pre} .${id('v')}{font-size:11.5px;font-style:italic}#${pre} .${id('t')}{font-size:10px;font-weight:700;fill:#7a2a22;text-anchor:end;letter-spacing:.4px}</style>`;
+  const style = `<style>#${pre} text{font-family:${FONT};fill:${INK}}#${pre} .${id('h')}{font-size:19px;letter-spacing:7px;text-anchor:middle;fill:#8a5a2b;stroke:#3d2a14;stroke-width:.6px}#${pre} .${id('b')}{font-size:13px;font-weight:700;text-anchor:middle;fill:#3d2a14}#${pre} .${id('n')}{font-size:12.5px;font-style:italic}#${pre} .${id('v')}{font-size:11.5px;font-style:italic}#${pre} .${id('t')}{font-size:10px;font-weight:700;fill:#7a2a22;text-anchor:end;letter-spacing:.4px}</style>`;
   const svg = `<svg ${opt.xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}id="${pre}" viewBox="0 0 ${W} ${H}" width="100%" style="display:block;border-radius:6px">${style}<defs>${defs}</defs>` +
     `<rect x="${F}" y="${F}" width="${W - 2 * F}" height="${H - 2 * F}" fill="#000" filter="url(#${id('p')})"/><rect x="${F}" y="${F}" width="${W - 2 * F}" height="${H - 2 * F}" fill="url(#${id('sv')})"/>` +
     `<text x="${W / 2}" y="40" class="${id('h')}">INVENTORY</text>${o.join('')}${frame}</svg>`;
   return {svg, h: H};
 }
 
-const api = {render, renderInv, renderLegend, T, ICON, iconFor, geom, C};
+const api = {render, renderInv, renderLegend, legendEntry, GL, T, ICON, ILAB, iconFor, geom, C};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ZMAP = api;
 })(typeof window !== 'undefined' ? window : this);

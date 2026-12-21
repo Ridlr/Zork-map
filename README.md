@@ -13,7 +13,7 @@ Procedural ink-on-parchment maps for Zork I, II and III. Node 18+, no dependenci
 | `dist/zw.js` | Browser bundle (renderer + atlas) served by jsDelivr |
 | `cdn.json` | Pinned bundle URL + source hash (not in git) |
 | `samples/` | Fictional demo renders + Zork I start render |
-| `tools/` | `build_cdn.js` (bundle), `parse_items.py` (items.json), atlas rebuild: `parse_zil.py` → `zil_rooms.json` → `build_atlas.py` |
+| `tools/` | `build_cdn.js` (bundle), `test_legend.js` (legend audit), `parse_items.py` (items.json), atlas rebuild: `parse_zil.py` → `zil_rooms.json` → `build_atlas.py` |
 
 ## Turn flow (coordinator)
 
@@ -58,8 +58,8 @@ Env overrides: `ZORK_STATE`, `ZORK_SAVE`, `ZORK_ATLAS`.
 
 ## Rules the renderer enforces
 
-- A legend under the map lists only the marker types on that map; it grows as new ones appear.
-
+- A legend under the map lists exactly the marks drawn on that map (markers, decorations, dark-room marks, object icons). Every mark is drawn through one registry (`GL` in zmap.js) that records its legend entry, so the two can't drift. Terrain, walls and room names are not legend marks.
+- `node tools/test_legend.js` renders every room in five states and three zooms and fails if anything is drawn without a legend entry, or listed without being drawn. Run it after any renderer change.
 - Only visited rooms are drawn; everything else is black fog.
 - Exits: gold triangles. Up/down labeled. Doors, windows, grates, trap doors drawn as glyphs. Boarded/nailed doors shown with no marker.
 - Secret exits (`|kind!` in atlas) hidden until `found` (`go` through one marks it found).
@@ -77,7 +77,7 @@ Env overrides: `ZORK_STATE`, `ZORK_SAVE`, `ZORK_ATLAS`.
 `widget` prints a ~0.6 KB loader (compact state + import of `dist/zw.js` from jsDelivr, pinned to a commit) when `cdn.json` matches the local `zmap.js` + `atlas.json`. Otherwise it prints the full inline SVG (2-7k tokens) and says why on stderr. `--inline` forces the full SVG.
 
 After changing `zmap.js` or `atlas.json`:
-1. `node tools/build_cdn.js` (prints the source hash)
+1. `node tools/test_legend.js`, then `node tools/build_cdn.js` (prints the source hash)
 2. commit + push to the repo
 3. `cdn.json`: `{"url":"https://cdn.jsdelivr.net/gh/<owner>/zork-map@<commit sha>/dist/zw.js","src":"<hash>"}`
 
