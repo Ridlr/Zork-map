@@ -8,7 +8,8 @@ Procedural ink-on-parchment maps for Zork I, II and III. Node 18+, no dependenci
 | `zmap.js` | Renderer (Node + browser). `render(atlas, gameState, {zoom, sheet})` → `{svg, view, sheet}` |
 | `atlas.json` | Room graph and layout for all 3 games (262 rooms) |
 | `items.json` | Takeable items: weight, light source (CLI only) |
-| `save_template.html` | Save page template (zoom/pan map, inventory, fractures, journal) |
+| `save_template.html` | Save page template (zoom/pan map, inventory, fractures, journal, dice, rules) |
+| `philosophy.md` | How the game is run; embedded in every save (kept out of git) |
 | `dist/zw.js` | Browser bundle (renderer + atlas) served by jsDelivr |
 | `cdn.json` | Pinned bundle URL + source hash (not in git) |
 | `samples/` | Fictional demo renders + Zork I start render |
@@ -16,7 +17,8 @@ Procedural ink-on-parchment maps for Zork I, II and III. Node 18+, no dependenci
 
 ## Turn flow (coordinator)
 
-1. Update state with the commands below. Room ids: `node zork.js rooms <text>`.
+0. The save artifact is the source of truth. If `state.json` is missing or older than the artifact: save its HTML to a file, `node zork.js restore <file>`.
+1. Update state with the commands below. Chance events: `node zork.js roll ...`, never invented. Room ids: `node zork.js rooms <text>`.
 2. Map changed: `node zork.js widget`. Inventory changed: `node zork.js widget --inv` (map + inventory panel). INV command: `node zork.js inv`. Paste the output as `widget_code` into `show_widget`.
 3. `node zork.js save`, then publish `save.html` with `publish_files` (private artifact). Republish to the same slug with `base_version` each turn; version history = save slots. Publish from this folder's path; `publish_files` refuses `/tmp`.
 
@@ -38,6 +40,8 @@ light item [on|off]          light source state
 treasure item...             gold star in Valuables; only after the game revealed its value
 found <dir|ROOM:dir>         reveal a secret exit (and its way back)
 score N | moves N            set; also --score N --moves N on any command
+roll d20 | 2d6+1 | 1-100 ["why"]   crypto RNG; result printed and logged in the save
+restore <save.html>          rebuild state.json from a save file
 log "text"                   journal entry
 ach "Title" "desc"           achievement
 branch start "Title"         begin a fracture (copy of current game)

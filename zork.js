@@ -102,6 +102,20 @@ function widget(st, zoom, sheet, show) {
   return `<div style="max-width:440px;margin:0 auto">${sv.join('')}${foot}</div>` +
     `<script>import("${url}").then(m=>m.default("${id}",${JSON.stringify(o).replace(/</g, '\\u003c')})).catch(()=>{document.getElementById("${id}${r ? '' : 'i'}").textContent="Map could not load"})</script>`;
 }
+// tiny markdown (## heading, - bullet, paragraph, **bold**, `code`) for philosophy.md
+function md(t) {
+  const e = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+  let h = '', ul = false;
+  for (const l of t.split('\n')) {
+    const x = l.trim();
+    if (ul && !x.startsWith('- ')) { h += '</ul>'; ul = false; }
+    if (!x || x.startsWith('# ')) continue;
+    if (x.startsWith('## ')) h += `<h3>${e(x.slice(3))}</h3>`;
+    else if (x.startsWith('- ')) { if (!ul) { h += '<ul>'; ul = true; } h += `<li>${e(x.slice(2))}</li>`; }
+    else h += `<p>${e(x)}</p>`;
+  }
+  return h + (ul ? '</ul>' : '');
+}
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function writeSave(st) {
@@ -111,7 +125,8 @@ function writeSave(st) {
   const inv = {}; for (const gk of Object.keys(st.games)) inv[gk] = invData(gk, st.games[gk]);
   const data = JSON.stringify({state: st, atlas: games, inv, saved: new Date().toISOString()}).replace(/</g, '\\u003c');
   const js = fs.readFileSync(path.join(DIR, 'zmap.js'), 'utf8');
-  const html = tpl.replace('/*ZMAP*/', () => js).replace('"__STATE__"', () => data);
+  const pf = path.join(DIR, 'philosophy.md'), rules = fs.existsSync(pf) ? md(fs.readFileSync(pf, 'utf8')) : '';
+  const html = tpl.replace('/*RULES*/', () => rules).replace('/*ZMAP*/', () => js).replace('"__STATE__"', () => data);
   fs.writeFileSync(SAVE, html);
   return SAVE;
 }
@@ -177,6 +192,23 @@ switch (cmd) {
       st.branch = null;
     } else die('branch start|rewind');
     save(st); break;
+  }
+  case 'roll': {          // roll d20 | 2d6+1 | 1-100 ["why"]  - crypto RNG, logged in the save
+    need(); const spec = String(pos[0] || 'd20').toLowerCase().replace(/\s/g, ''); let m, dice = null, total;
+    if ((m = spec.match(/^(\d*)d(\d+)([+-]\d+)?$/))) {
+      const n = +(m[1] || 1), sides = +m[2]; if (n < 1 || n > 100 || sides < 2) die('bad dice ' + spec);
+      dice = Array.from({length: n}, () => require('crypto').randomInt(1, sides + 1)); total = dice.reduce((a, b) => a + b, 0) + +(m[3] || 0);
+    } else if ((m = spec.match(/^(\d+)-(\d+)$/)) && +m[2] > +m[1]) total = require('crypto').randomInt(+m[1], +m[2] + 1);
+    else die('roll d20 | 2d6+1 | 1-100 ["why"]');
+    const g = cur(st), r = {m: g.moves, g: st.game, d: spec, r: total};
+    if (dice && dice.length > 1) r.e = dice; if (pos[1]) r.w = pos.slice(1).join(' '); if (st.branch) r.b = 1;
+    (st.rolls = st.rolls || []).push(r); if (st.rolls.length > 500) st.rolls.splice(0, st.rolls.length - 500);
+    save(st); console.log(total + (r.e ? ` (${r.e.join('+')}${m[3] || ''})` : '')); break;
+  }
+  case 'restore': {       // restore <save.html>  - the save file is the source of truth
+    const h = fs.readFileSync(pos[0] || die('restore <save.html>'), 'utf8'), m = h.match(/<script type="application\/json" id="zsave">([\s\S]*?)<\/script>/);
+    if (!m) die('no save data in ' + pos[0]);
+    const d = JSON.parse(m[1]); save(d.state); console.log('restored', d.saved, 'game', d.state.game, 'at', d.state.games[d.state.game].here); break;
   }
   case 'widget': { need(); process.stdout.write(widget(st, pos[0], opts.sheet, {map: true, inv: !!opts.inv})); break; }  // --inv adds the inventory panel
   case 'inv': { need(); process.stdout.write(widget(st, null, null, {inv: true})); break; }

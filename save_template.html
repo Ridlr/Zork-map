@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- ZORK SAVE FILE. This file is the save. Game state: JSON in <script id="zsave">. Rules for running the game: section id="rules" below. Toolkit: github.com/Ridlr/Zork-map (node zork.js restore <this file>). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -30,6 +31,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .stats b{color:var(--gold);font-size:20px;font-weight:600}
 .banner{margin:8px 0 0;padding:10px 12px;border-radius:12px;border:1px dashed var(--warn);color:var(--warn);font-size:14px;font-style:italic}
 section{border-top:1px solid var(--line);padding:12px 2px}
+summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary h2{display:inline}summary h2::after{content:" \25BE";font-size:14px;color:var(--mut)}details[open] summary h2::after{content:" \25B4"}.rules h3{font:18px/1.2 "IM Fell English",Palatino,Georgia,serif;color:var(--gold);margin:14px 0 4px}.rules p,.rules li{color:var(--fg);font-size:15px;line-height:1.45}.rules ul{padding-left:20px;margin:4px 0}.rules li{border:0;padding:3px 0}.rules code{font-size:13px;color:var(--par)}#rolls{padding-left:0;list-style:none;margin:0}#rolls li{padding:4px 0;border-bottom:1px solid var(--line);font-size:14px}#rolls b{color:var(--gold)}
 section h2{font:22px/1.1 "IM Fell English",Palatino,Georgia,serif;margin:0 0 8px;color:var(--par)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--par);color:var(--ink);border-radius:8px;padding:3px 10px;font-size:15px}
@@ -55,13 +57,16 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:16px 0 28px}
   <section id="inv"></section>
   <section><h2>Fractures</h2><div id="ach"></div></section>
   <section><h2>Journal</h2><ol id="log"></ol></section>
+  <section><details><summary><h2>Dice</h2></summary><ol id="rolls"></ol></details></section>
+  <section id="rules"><details><summary><h2>How this game is run</h2></summary><div class="rules">/*RULES*/</div></details></section>
   <footer id="foot"></footer>
 </main>
+<script type="application/json" id="zsave">"__STATE__"</script>
 <script>/*ZMAP*/</script>
 <script>
 (function(){
 'use strict';
-var D = "__STATE__";
+var D = JSON.parse(document.getElementById('zsave').textContent);
 var S = D.state, Z = window.ZMAP, gk = S.game, sheet = null;
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -100,10 +105,12 @@ function info(){
   $('branch').innerHTML = S.branch && S.branch.game === gk ? '<div class="banner">A fracture is unfolding: ' + esc(S.branch.title) + '. The world will set things right.</div>' : '';
   $('stats').innerHTML = '<span>Score <b>' + G.score + '</b> / ' + A.max + '</span><span>Moves <b>' + G.moves + '</b></span><span>Rooms <b>' + G.visited.length + '</b></span>';
   $('inv').innerHTML = Z.renderInv(D.inv[gk], {idp: 'zinv'}).svg;
-  var ach = S.achievements.filter(function(a){ return a.game === gk; });
-  $('ach').innerHTML = ach.length ? ach.map(function(a){ return '<div class="ach"><b>' + esc(a.title) + '</b><span>' + esc(a.desc) + ' · move ' + a.move + '</span></div>'; }).join('') : '<span class="empty">None yet</span>';
+  var ach = S.achievements.slice().reverse();
+  $('ach').innerHTML = ach.length ? ach.map(function(a){ return '<div class="ach"><b>' + esc(a.title) + '</b><span>' + esc(a.desc) + ' · ' + esc((D.atlas[a.game] || {}).title || 'Zork') + ', move ' + a.move + '</span></div>'; }).join('') : '<span class="empty">None yet</span>';
   var log = (G.log || []).slice().reverse();
   $('log').innerHTML = log.length ? log.map(function(l){ var rn = (D.atlas[gk].rooms[l.r] || {}).n || ''; return '<li><span class="m">' + l.m + (rn ? ' · ' + esc(rn) : '') + '</span>' + esc(l.t) + '</li>'; }).join('') : '<li class="empty">Nothing written yet</li>';
+  var rl = (S.rolls || []).slice(-60).reverse();
+  $('rolls').innerHTML = rl.length ? rl.map(function(r){ return '<li><span class="m">' + esc((D.atlas[r.g] || {}).title || '') + ', move ' + r.m + (r.b ? ' (fracture)' : '') + '</span> ' + esc(r.d) + ' &rarr; <b>' + r.r + '</b>' + (r.e ? ' (' + r.e.join(' + ') + ')' : '') + (r.w ? ' · ' + esc(r.w) : '') + '</li>'; }).join('') : '<li class="empty">No rolls yet</li>';
   $('foot').textContent = 'Saved ' + new Date(D.saved).toLocaleString();
 }
 // gestures: drag, pinch, wheel, double tap
