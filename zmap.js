@@ -315,6 +315,9 @@ function render(atlas, st, opt) {
     if (rooms[k].mz && !trav.has(k + ':' + dir)) return false;          // maze: only exits tried
     return true;
   };
+  // known ways from p to q, compass first
+  const ways = (p, q) => Object.keys(rooms[p].x || {}).filter(d => { const e = parseEx(rooms[p].x[d]); return e.to === q && exKnown(p, d, e); }).sort((d, f) => ORDER.indexOf(d) - ORDER.indexOf(f));
+  const upDown = w => w.find(d => d === 'u' || d === 'd') || '';
   for (const k of vis) {
     if (blind.has(k)) continue;
     const ex = rooms[k].x || {}, a = G[k];
@@ -326,7 +329,8 @@ function render(atlas, st, opt) {
       const kind = e.k.replace('!', '');
       const tg = e.to, tv = tg !== '?' && visited.has(tg) && G[tg];
       const vert = dir === 'u' || dir === 'd';
-      if (targets.has(tg) && tg !== '?') {   // another way to the same room: the corridor shows only the first
+      if (targets.has(tg) && tg !== '?') {   // another way to the same room; between explored rooms the link below draws them all
+        if (tv && tg !== k) continue;
         if (DV[dir]) stubs.push({a, dir: e.side || dir, kind, dup: 1}); else if (vert) stairs.push({a, dir, kind});
         continue;
       }
@@ -345,7 +349,17 @@ function render(atlas, st, opt) {
         }
         if (!db) db = dirToward(b, a);
         if (!DV[dir] && back && DV[db] && !e.side) da = OPP[db] && DV[OPP[db]] && dirToward(a, b) === OPP[db] ? OPP[db] : da;
-        links.push({a, b, da, db, kind, vert: vert ? dir : '', oneway: !back && !blind.has(tg)});
+        const wa = ways(k, tg), wb = blind.has(tg) ? [] : ways(tg, k), va = wa.filter(d => DV[d]), vb = wb.filter(d => DV[d]);
+        const up = vert ? dir : upDown(wa), l = {a, b, da, db, kind, vert: up || upDown(wb), vb: !up, oneway: !back && !blind.has(tg)};
+        if (va.length < 2 && vb.length < 2) { links.push(l); continue; }
+        // several ways: pair the doors that face each other best, spare ones join the nearest door
+        const out = (g, d) => { const q = g.anchor(d); return [q[0] + q[2][0] * 40, q[1] + q[2][1] * 40]; }, pairs = [], ua = new Set(), ub = new Set();
+        for (const p of va.length ? va : [da]) for (const q of vb.length ? vb : [db]) { const m = out(a, p), n = out(b, q); pairs.push([Math.hypot(m[0] - n[0], m[1] - n[1]), p, q]); }
+        pairs.sort((m, n) => m[0] - n[0]);
+        for (const spare of [false, true]) for (const [, p, q] of pairs) {
+          if (spare ? ua.has(p) && ub.has(q) : ua.has(p) || ub.has(q)) continue;
+          links.push({...l, da: p, db: q, kind: ex[p] ? parseEx(ex[p]).k.replace('!', '') : kind, vert: ua.size ? '' : l.vert}); ua.add(p); ub.add(q);
+        }
       } else {
         let side = e.side || (DV[dir] ? dir : '');
         if (!side && !vert && rooms[tg] && rooms[tg].p && (rooms[tg].s || 'main') === sheet) side = dirToward(a, geom(tg, rooms[tg]));
@@ -635,8 +649,8 @@ function render(atlas, st, opt) {
   }
   // vertical link labels
   for (const {l} of stairC) {
-    if (!inView(l.a)) continue;
-    const p = l.a.anchor(l.da), v = p[2];
+    const g = l.vb ? l.b : l.a; if (!inView(g)) continue;
+    const p = g.anchor(l.vb ? l.db : l.da), v = p[2];
     mark.push(M('stairs', `<text x="${r0(p[0] + v[0] * 22 + (v[0] ? 0 : 14))}" y="${r0(p[1] + v[1] * 22 + 4)}" class="${id('s')}">${l.vert === 'u' ? 'up' : 'down'}</text>`));
   }
   if (triUsed) defs.push(GL.exit.d().replace('<path', `<path id="${id('tri')}"`));

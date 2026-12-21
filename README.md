@@ -71,7 +71,7 @@ Env overrides: `ZORK_STATE`, `ZORK_SAVE`, `ZORK_ATLAS`.
 - A legend under the map lists exactly the marks drawn on that map (markers, decorations, dark-room marks, object icons). Every mark is drawn through one registry (`GL` in zmap.js) that records its legend entry, so the two can't drift. Terrain, walls and room names are not legend marks.
 - `node tools/test_legend.js` renders every room in five states and three zooms and fails if anything is drawn without a legend entry, or listed without being drawn. Run it after any renderer change.
 - Only visited rooms are drawn; everything else is black fog.
-- Exits: gold triangles. Up/down labeled. Doors, windows, grates, trap doors drawn as glyphs. Boarded/nailed doors shown with no marker.
+- Exits to unexplored places: gold triangles, up/down labeled. Between explored rooms every known exit is a passage (stairs if it goes up or down). Doors, windows, grates, trap doors drawn as glyphs. Boarded/nailed doors shown with no marker.
 - Secret exits (`|kind!` in atlas) hidden until `found` (`go` through one marks it found).
 - Maze rooms show only exits the player has tried.
 - Dark rooms entered with `--dark` show as "Darkness" with no detail.
