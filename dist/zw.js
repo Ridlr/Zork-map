@@ -1,4 +1,4 @@
-/* zw.js - Zork map widget. Built from zmap.js + atlas.json (src 54b8459f5293). */
+/* zw.js - Zork map widget. Built from zmap.js + atlas.json (src fe6225075a87). */
 const module = {exports: {}};
 /* zmap.js - Zork map renderer. Pure function: render(atlas, state, opts) -> SVG string. Runs in Node and browsers. */
 (function (root) {
@@ -195,8 +195,8 @@ const hatchG = (trap, up) => `<rect x="-8" y="-8" width="16" height="16" fill="$
 const GL = {};
 [
   ['you', 'you', f => `${f ? `<circle r="13" fill="#f2c14e" opacity=".55" filter="${f}"/>` : ''}<circle r="8.5" fill="#c9952b" stroke="${INK}" stroke-width="1.8"/><circle r="4.2" fill="#fff1c2" stroke="${INK}" stroke-width=".8"/>`, d => scl(.85, d())],
-  ['light', 'light on', (f, k = 1) => [[46, '#ff9f3a', .24], [31, '#ffbe55', .32], [19, '#ffe08a', .48]].map(([r, c, o]) => `<circle r="${r}" fill="${c}" opacity="${f1(o * k)}"${f ? ` filter="${f}"` : ''}/>`).join(''), d => '<circle r="11" fill="#1a1510"/>' + scl(.25, d(0, 1.8)) + scl(.42, GL.you.d())],
-  ['eyes', 'you, in the dark', () => `<circle cx="-4" r="1.6" fill="#e8d24a"/><circle cx="4" r="1.6" fill="#e8d24a"/>`, d => GL.dark.d(0, 0, 9, 6.5) + scl(1.2, d())],
+  ['light', 'light on', (f, k = 1) => [[46, '#ff9f3a', .24], [31, '#ffbe55', .32], [19, '#ffe08a', .48]].map(([r, c, o]) => `<circle r="${r}" fill="${c}" opacity="${f1(o * k)}"${f ? ` filter="${f}"` : ''}/>`).join(''), d => '<circle r="9.5" fill="#1a1510"/>' + scl(.21, d(0, 1.8)) + scl(.4, GL.you.d())],
+  ['eyes', 'you, no light', () => `<circle cx="-4" r="1.6" fill="#e8d24a"/><circle cx="4" r="1.6" fill="#e8d24a"/>`, d => GL.dark.d(0, 0, 9, 6.5) + scl(1.2, d())],
   ['exit', 'exit', () => `<path d="M-6-7l11 7-11 7z" fill="${GOLD}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>`, d => scl(.9, d())],
   ['updown', 'up / down', up => `<rect x="-8" y="-8" width="16" height="16" rx="1" fill="#a39b8b" stroke="${INK}" stroke-width="1.3"/><path d="${up ? 'M-6 5h12M-5 1h10M-4-3h8' : 'M-4 5h8M-5 1h10M-6-3h12'}" stroke="${INK}" stroke-width="1.6"/>`, d => scl(.85, d(1))],
   ['trapud', 'trap door', up => hatchG(1, up), d => `<g transform="translate(0 -3) scale(.7)">${d()}</g>`],
@@ -703,16 +703,14 @@ function renderLegend(keys, opt) {
   opt = opt || {};
   const ent = [...new Set(keys || [])].map(legendEntry).filter(Boolean);
   if (!ent.length) return {svg: '', h: 0};
-  const pre = opt.idp || ('zl' + (hash(ent.map(e => e[0]).join()) % 1679616).toString(36)), id = n => pre + n, W = 400, RH = 22, out = [];
-  let x = 14, row = 0;
-  for (const [, label, g] of ent) {
-    const w = 22 + label.length * 6.2 + 14;
-    if (x + w > W - 10 && x > 14) { row++; x = 14; }
-    const cy = 16 + row * RH;
-    out.push(`<g transform="translate(${r0(x + 9)} ${cy})">${g}</g><text x="${r0(x + 22)}" y="${cy + 4}" class="${id('t')}">${label}</text>`);
-    x += w;
-  }
-  const H = 16 + row * RH + 14;
+  const pre = opt.idp || ('zl' + (hash(ent.map(e => e[0]).join()) % 1679616).toString(36)), id = n => pre + n, W = 400, RH = 24, out = [];
+  // fixed grid: 3 equal columns spanning the strip, icons centred in boxes, labels aligned beside them (labels <= 15 chars)
+  const NC = 3, PAD = 12, CW = (W - 2 * PAD) / NC, rows = Math.ceil(ent.length / NC);
+  ent.forEach(([, label, g], i) => {
+    const x = PAD + (i % NC) * CW, cy = 18 + Math.floor(i / NC) * RH;
+    out.push(`<g transform="translate(${r0(x + 12)} ${cy})">${g}</g><text x="${r0(x + 28)}" y="${cy + 4}" class="${id('t')}">${label}</text>`);
+  });
+  const H = 18 + (rows - 1) * RH + 16;
   const style = `<style>#${pre} .${id('t')}{font-family:${FONT};font-size:12.5px;font-style:italic;fill:${INK}}</style>`;
   const defs = `<filter color-interpolation-filters="sRGB" id="${id('p')}" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".006" numOctaves="5" seed="11"/><feColorMatrix values=".55 0 0 0 .47 .53 0 0 0 .4 .46 0 0 0 .27 0 0 0 0 1"/></filter>`;
   const svg = `<svg ${opt.xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}id="${pre}" viewBox="0 0 ${W} ${H}" width="100%" style="display:block;border-radius:8px;margin-top:6px">${style}<defs>${defs}</defs>` +
@@ -805,7 +803,7 @@ export function decode(s) {
     seen: Object.fromEntries(Object.entries(s.s || {}).map(([i, v]) => [r(i), v.split('|')])),
     exam: s.e === undefined ? undefined : s.e.split('|').filter(Boolean), light: !!s.L};
 }
-export const src = '54b8459f5293';
+export const src = 'fe6225075a87';
 export default function (id, s) {
   loadFont();
   if (s.h !== undefined) { const r = Z.render(A[s.g], decode(s), {zoom: s.z || 'player', sheet: s.sh, idp: id + 'm'}); document.getElementById(id).innerHTML = r.svg + Z.renderLegend(r.legend, {idp: id + 'l'}).svg; }

@@ -55,6 +55,7 @@ function run() {
   const fails = [], used = {}; let n = 0;
   const fail = (where, msg) => { if (fails.length < 25) fails.push(where + ': ' + msg); fails.n = (fails.n || 0) + 1; };
   for (const k of Object.keys(Z.GL)) if (!Z.legendEntry(k)) fail('registry', 'no legend entry for ' + k);
+  for (const k of Object.keys(Z.GL).concat(Object.keys(Z.ICON).map(i => 'i:' + i))) { const e = Z.legendEntry(k); if (e && e[1].length > 15) fail('registry', `label too long for the legend grid: ${e[1]}`); }
   const iconsHit = new Set(NAMES.map(Z.iconFor));
   for (const ic of Object.keys(Z.ICON)) { if (!iconsHit.has(ic)) fail('icons', 'no test name draws icon ' + ic); if (!Z.legendEntry('i:' + ic)) fail('icons', 'no legend label for icon ' + ic); }
   for (const g in A) {
