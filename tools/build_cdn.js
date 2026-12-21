@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-/* build_cdn.js - bundle zmap.js + atlas.json into dist/zw.js (ES module served by jsDelivr). Prints the source hash for cdn.json. */
+/* build_cdn.js - bundle zmap.js + atlas.json into dist/zw.js (ES module served by jsDelivr). Prints the source hash for cdn.json.
+   --check: exit 1 if dist/zw.js is stale. */
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');
+function build() {
 const zmap = fs.readFileSync(path.join(ROOT, 'zmap.js'), 'utf8'), atlas = fs.readFileSync(path.join(ROOT, 'atlas.json'), 'utf8');
 const src = crypto.createHash('sha1').update(zmap).update(atlas).digest('hex').slice(0, 12);
 const FONT = 'https://cdn.jsdelivr.net/npm/@fontsource/im-fell-english@5.3.1/files/im-fell-english-latin-400-';
@@ -31,6 +33,11 @@ export default function (id, s) {
   if (s.I) document.getElementById(id + 'i').innerHTML = Z.renderInv({items: s.I.map(t => typeof t === 'string' ? {n: t} : {n: t[0], lt: t[1], tr: t[2]}), load: s.w}, {idp: id + 'n'}).svg;
 }
 `;
-fs.mkdirSync(path.join(ROOT, 'dist'), {recursive: true});
-fs.writeFileSync(path.join(ROOT, 'dist', 'zw.js'), out);
-console.log(src);
+return {out, src};
+}
+module.exports = {build};
+if (require.main === module) {
+  const {out, src} = build(), f = path.join(ROOT, 'dist', 'zw.js');
+  if (process.argv.includes('--check')) { const ok = fs.existsSync(f) && fs.readFileSync(f, 'utf8') === out; console.log(ok ? 'dist/zw.js is current (' + src + ')' : 'dist/zw.js is STALE: run node tools/build_cdn.js'); process.exit(ok ? 0 : 1); }
+  fs.mkdirSync(path.dirname(f), {recursive: true}); fs.writeFileSync(f, out); console.log(src);
+}

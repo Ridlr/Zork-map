@@ -1,4 +1,4 @@
-/* zw.js - Zork map widget. Built from zmap.js + atlas.json (src cd71436cfcda). */
+/* zw.js - Zork map widget. Built from zmap.js + atlas.json (src 54b8459f5293). */
 const module = {exports: {}};
 /* zmap.js - Zork map renderer. Pure function: render(atlas, state, opts) -> SVG string. Runs in Node and browsers. */
 (function (root) {
@@ -297,7 +297,7 @@ function render(atlas, st, opt) {
   const rooms = atlas.rooms, here = st.here, H = rooms[here];
   if (!H) throw new Error('unknown room: ' + here);
   const sheet = opt.sheet || H.s || 'main', onSheet = (H.s || 'main') === sheet;
-  const pre = opt.idp || ('z' + (hash(JSON.stringify([here, st.visited && st.visited.length, st.moves])) % 1296).toString(36));
+  const pre = opt.idp || ('z' + (hash(JSON.stringify(st) + JSON.stringify(opt)) % 1679616).toString(36));   // ids differ per state and view
   const id = n => pre + n;
   const visited = new Set(st.visited || []); if (onSheet) visited.add(here);
   const blind = new Set(st.blind || []);
@@ -314,7 +314,6 @@ function render(atlas, st, opt) {
   const done = new Set();
   const exKnown = (k, dir, e) => {
     if (/!$/.test(e.k) && !found.has(k + ':' + dir)) return false;    // secret, not found
-    if (e.k === 'never') return false;
     if (rooms[k].mz && !trav.has(k + ':' + dir)) return false;          // maze: only exits tried
     return true;
   };
@@ -350,7 +349,7 @@ function render(atlas, st, opt) {
         let side = e.side || (DV[dir] ? dir : '');
         if (!side && !vert && rooms[tg] && rooms[tg].p && (rooms[tg].s || 'main') === sheet) side = dirToward(a, geom(tg, rooms[tg]));
         if (vert || !side) { stairs.push({a, dir: vert ? dir : (dir === 'out' ? 'out' : 'in'), kind}); continue; }
-        stubs.push({a, dir: side, kind, label: tg !== '?' && rooms[tg] && (rooms[tg].s || 'main') !== sheet ? '' : ''});
+        stubs.push({a, dir: side, kind});
       }
     }
     for (const f of rooms[k].f || []) if (!(ex[f[0]] && exKnown(k, f[0], parseEx(ex[f[0]])))) doors.push({a, dir: f[0], kind: f[1]});
@@ -361,6 +360,10 @@ function render(atlas, st, opt) {
   for (const k of vis) { const g = G[k]; xs.push(g.x0 - 30, g.x1 + 30); ys.push(g.y0 - 30, g.y1 + 30); }
   const structs = Object.entries(atlas.structs || {}).filter(([, s]) => (s.s || 'main') === sheet && (s.show || []).some(x => visited.has(x)));
   for (const [, s] of structs) { xs.push(s.b[0] - 20, s.b[0] + s.b[2] + 20); ys.push(s.b[1] - 20, s.b[1] + s.b[3] + 20); }
+  if (!xs.length) {   // nothing explored on this sheet yet
+    const v = [0, 0, 300, 240];
+    return {svg: `<svg ${opt.xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}id="${pre}" viewBox="0 0 300 240" width="100%" style="display:block;border-radius:10px">${B('void', '<rect width="300" height="240" fill="#050403"/>')}${B('label', `<text x="150" y="124" style="font:italic 15px ${FONT.replace(/"/g, "'")};fill:#8a7a5c;text-anchor:middle">Nothing mapped here yet</text>`)}</svg>`, view: v, sheet, legend: []};
+  }
   let bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
   const zoom = opt.zoom || 'player';
   if (zoom !== 'player') { bx0 -= 40; bx1 += 40; by0 -= 40; by1 += 40; }
@@ -700,7 +703,7 @@ function renderLegend(keys, opt) {
   opt = opt || {};
   const ent = [...new Set(keys || [])].map(legendEntry).filter(Boolean);
   if (!ent.length) return {svg: '', h: 0};
-  const pre = opt.idp || ('zl' + (hash(ent.map(e => e[0]).join()) % 1296).toString(36)), id = n => pre + n, W = 400, RH = 22, out = [];
+  const pre = opt.idp || ('zl' + (hash(ent.map(e => e[0]).join()) % 1679616).toString(36)), id = n => pre + n, W = 400, RH = 22, out = [];
   let x = 14, row = 0;
   for (const [, label, g] of ent) {
     const w = 22 + label.length * 6.2 + 14;
@@ -722,11 +725,11 @@ function renderLegend(keys, opt) {
 // wood frame, scroll banners, ruled parchment: Carried (left), Valuables / Light / Load (right)
 function renderInv(d, opt) {
   opt = opt || {};
-  const all = d.items || [], pre = opt.idp || ('zi' + (hash(JSON.stringify(d)) % 1296).toString(36)), id = n => pre + n;
+  const all = d.items || [], pre = opt.idp || ('zi' + (hash(JSON.stringify(d)) % 1679616).toString(36)), id = n => pre + n;
   const W = 400, F = 13, LX = 22, LW = 214, RX = 246, RW = 132, LH = 21, used = new Set(), o = [];
   const carried = all.filter(t => !t.tr), vals = all.filter(t => t.tr);
   const fit = (t, n) => t.length > n ? t.slice(0, n - 1) + '…' : t;
-  const wrap = (t, n) => { const L = ['']; for (const x of String(t).split(/(?<=-)|\s+/)) { const c = L[L.length - 1], j = c && !c.endsWith('-') ? c + ' ' + x : c + x; if (c && j.length > n) L.push(x); else L[L.length - 1] = j; } return L.slice(0, 3).map(l => fit(l, n + 2)); };
+  const wrap = (t, n) => { const L = ['']; for (const x of String(t).replace(/-/g, '-\n').split(/\s+/)) { const c = L[L.length - 1], j = c && !c.endsWith('-') ? c + ' ' + x : c + x; if (c && j.length > n) L.push(x); else L[L.length - 1] = j; } return L.slice(0, 3).map(l => fit(l, n + 2)); };
   const icon = (n, x, y, sc) => { const ic = iconFor(n); used.add(ic); return `<use href="#${id('i' + ic)}" transform="translate(${x} ${y}) scale(${sc})"/>`; };
   const banner = (x, y, w, t) => `<g transform="translate(${x} ${y})"><rect x="4" y="2" width="${w - 8}" height="18" rx="3" fill="url(#${id('bn')})" stroke="${INK}" stroke-width="1.1"/><rect x="0" y="0" width="9" height="22" rx="4" fill="url(#${id('rl')})" stroke="${INK}" stroke-width="1.1"/><rect x="${w - 9}" y="0" width="9" height="22" rx="4" fill="url(#${id('rl')})" stroke="${INK}" stroke-width="1.1"/><text x="${w / 2}" y="15.5" class="${id('b')}">${t}</text></g>`;
   const page = (x, y, w, h) => `<g filter="url(#${id('r')})"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e3cb9b" stroke="#6b4a2a" stroke-width="1"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id('pv')})"/></g>`;
@@ -783,7 +786,7 @@ function renderInv(d, opt) {
   return {svg, h: H};
 }
 
-const api = {render, renderInv, renderLegend, legendEntry, lightOn, GL, T, ICON, ILAB, iconFor, geom, C};
+const api = {render, renderInv, renderLegend, legendEntry, lightOn, GL, T, ICON, ILAB, iconFor, geom, dirToward, esc, C};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ZMAP = api;
 })(typeof window !== 'undefined' ? window : this);
 
@@ -802,7 +805,7 @@ export function decode(s) {
     seen: Object.fromEntries(Object.entries(s.s || {}).map(([i, v]) => [r(i), v.split('|')])),
     exam: s.e === undefined ? undefined : s.e.split('|').filter(Boolean), light: !!s.L};
 }
-export const src = 'cd71436cfcda';
+export const src = '54b8459f5293';
 export default function (id, s) {
   loadFont();
   if (s.h !== undefined) { const r = Z.render(A[s.g], decode(s), {zoom: s.z || 'player', sheet: s.sh, idp: id + 'm'}); document.getElementById(id).innerHTML = r.svg + Z.renderLegend(r.legend, {idp: id + 'l'}).svg; }
