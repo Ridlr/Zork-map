@@ -52,7 +52,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:16px 0 28px}
   <div id="map"><div class="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="me" aria-label="Center on player">&#9673;</button></div>
     <div class="zl"><button data-z="near">Near</button><button data-z="all">Whole map</button></div></div>
   <div class="stats" id="stats"></div>
-  <section><h2>Carrying</h2><div class="chips" id="inv"></div></section>
+  <section id="inv"></section>
   <section><h2>Fractures</h2><div id="ach"></div></section>
   <section><h2>Journal</h2><ol id="log"></ol></section>
   <footer id="foot"></footer>
@@ -99,7 +99,7 @@ function info(){
   $('games').innerHTML = gs.length > 1 ? gs.map(function(k){ return '<button data-g="' + k + '" class="' + (k === gk ? 'on' : '') + '">' + esc(D.atlas[k].title) + '</button>'; }).join('') : '';
   $('branch').innerHTML = S.branch && S.branch.game === gk ? '<div class="banner">A fracture is unfolding: ' + esc(S.branch.title) + '. The world will set things right.</div>' : '';
   $('stats').innerHTML = '<span>Score <b>' + G.score + '</b> / ' + A.max + '</span><span>Moves <b>' + G.moves + '</b></span><span>Rooms <b>' + G.visited.length + '</b></span>';
-  $('inv').innerHTML = G.inv.length ? G.inv.map(function(i){ return '<span class="chip">' + esc(i) + '</span>'; }).join('') : '<span class="empty">Empty-handed</span>';
+  $('inv').innerHTML = Z.renderInv(D.inv[gk], {idp: 'zinv'}).svg;
   var ach = S.achievements.filter(function(a){ return a.game === gk; });
   $('ach').innerHTML = ach.length ? ach.map(function(a){ return '<div class="ach"><b>' + esc(a.title) + '</b><span>' + esc(a.desc) + ' · move ' + a.move + '</span></div>'; }).join('') : '<span class="empty">None yet</span>';
   var log = (G.log || []).slice().reverse();

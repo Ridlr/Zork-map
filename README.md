@@ -7,16 +7,17 @@ Procedural ink-on-parchment maps for Zork I, II and III. Node 18+, no dependenci
 | `zork.js` | CLI: keeps `state.json`, prints widgets, writes `save.html` |
 | `zmap.js` | Renderer (Node + browser). `render(atlas, gameState, {zoom, sheet})` → `{svg, view, sheet}` |
 | `atlas.json` | Room graph and layout for all 3 games (262 rooms) |
+| `items.json` | Takeable items: weight, light source (CLI only) |
 | `save_template.html` | Save page template (zoom/pan map, inventory, fractures, journal) |
 | `dist/zw.js` | Browser bundle (renderer + atlas) served by jsDelivr |
 | `cdn.json` | Pinned bundle URL + source hash (not in git) |
 | `samples/` | Fictional demo renders + Zork I start render |
-| `tools/` | `build_cdn.js` (bundle), atlas rebuild: `parse_zil.py` → `zil_rooms.json` → `build_atlas.py` |
+| `tools/` | `build_cdn.js` (bundle), `parse_items.py` (items.json), atlas rebuild: `parse_zil.py` → `zil_rooms.json` → `build_atlas.py` |
 
 ## Turn flow (coordinator)
 
 1. Update state with the commands below. Room ids: `node zork.js rooms <text>`.
-2. If the map or inventory changed: `node zork.js widget` and paste the output as `widget_code` into `show_widget`.
+2. Map changed: `node zork.js widget`. Inventory changed: `node zork.js widget --inv` (map + inventory panel). INV command: `node zork.js inv`. Paste the output as `widget_code` into `show_widget`.
 3. `node zork.js save`, then publish `save.html` with `publish_files` (private artifact). Republish to the same slug with `base_version` each turn; version history = save slots. Publish from this folder's path; `publish_files` refuses `/tmp`.
 
 `state.json` and `save.html` live next to `zork.js`, so this folder is the mirror.
@@ -29,16 +30,20 @@ game <1|2|3>                 switch active game
 go <dir> [ROOM] [--dark]     move; ROOM for special exits; --dark = entered without light
 at ROOM [--dark]             teleport (carousel, magnet room, prayer, etc.)
 dark | lit                   current room seen only in darkness / now lit
-see [ROOM] item...           items/creatures the player has seen (icons appear)
+see [ROOM] item...           items/creatures the player has seen (icons appear, with a yellow ?)
+exam item...                 player examined/opened/used it: removes the ?
 unsee [ROOM] item...         remove from room
-take | drop | lose item...   inventory (lose = eaten, stolen, destroyed)
+take | drop | lose item...   inventory (lose = eaten, stolen, destroyed); take also clears the ?
+light item [on|off]          light source state
+treasure item...             gold star in Valuables; only after the game revealed its value
 found <dir|ROOM:dir>         reveal a secret exit (and its way back)
 score N | moves N            set; also --score N --moves N on any command
 log "text"                   journal entry
 ach "Title" "desc"           achievement
 branch start "Title"         begin a fracture (copy of current game)
 branch rewind "what happened" discard the fracture, restore, record it as an achievement
-widget [player|region|world] [--sheet S] [--inline]   chat widget (CDN loader or inline SVG + stats line)
+widget [player|region|world] [--sheet S] [--inv] [--inline]   chat widget (CDN loader or inline SVG + stats line)
+inv                          inventory panel only
 svg [zoom] [--sheet S]       bare SVG
 save                         write save.html
 show                         coordinator view: room, exits WITH targets, seen items
@@ -76,6 +81,7 @@ Never pin to a branch: jsDelivr caches branches for days.
 
 - Royal Puzzle interior and mirror-box position are not modeled.
 - Random exits (carousel, magnet room) need `at ROOM`.
+- Item weights match by name against the game's items; use the game's own item names. Unknown items weigh 5. Load limit is 100 (the game lowers it when wounded).
 
 ## Credits
 

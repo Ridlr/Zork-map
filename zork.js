@@ -11,7 +11,7 @@ const DIRS = {north:'n',south:'s',east:'e',west:'w',northeast:'ne',northwest:'nw
 const die = m => { console.error('error: ' + m); process.exit(1); };
 const load = () => fs.existsSync(SF) ? JSON.parse(fs.readFileSync(SF, 'utf8')) : null;
 const save = st => { fs.writeFileSync(SF, JSON.stringify(st, null, 1)); };
-const blank = (g) => ({here: ATLAS[g].start, visited: [ATLAS[g].start], blind: [], seen: {}, found: [], trav: [], inv: [], score: 0, moves: 0, log: []});
+const blank = (g) => ({here: ATLAS[g].start, visited: [ATLAS[g].start], blind: [], seen: {}, exam: [], found: [], trav: [], inv: [], lit: [], tr: [], score: 0, moves: 0, log: []});
 const cur = st => st.games[st.game];
 const atlas = st => ATLAS[st.game];
 const canon = (st, id) => { const a = atlas(st); id = String(id).toUpperCase(); id = (a.alias || {})[id] || id; if (!a.rooms[id]) die('unknown room ' + id + ' (try: node zork.js rooms <text>)'); return id; };
@@ -40,10 +40,28 @@ function viewAtlas(gk, gs) {
   for (const [k, s] of Object.entries(a.structs || {})) if (s.show.some(r => vis.has(r))) structs[k] = s;
   return {game: gk, title: a.title, max: a.max, sheets: a.sheets, rooms, structs};
 }
-function stats(st) {
+function stats(st, panel) {
   const g = cur(st), a = atlas(st);
   const inv = g.inv.length ? g.inv.join(', ') : 'nothing';
-  return `Score ${g.score}/${a.max} · Moves ${g.moves} · ${inv}`;
+  return `Score ${g.score}/${a.max} · Moves ${g.moves}` + (panel ? '' : ` · ${inv}`);
+}
+// item weights + light sources from the game files (items.json); unknown names weigh 5
+let ITEMS;
+function itemInfo(gk, name) {
+  ITEMS = ITEMS || (fs.existsSync(path.join(DIR, 'items.json')) ? JSON.parse(fs.readFileSync(path.join(DIR, 'items.json'), 'utf8')) : {load: 100, games: {}});
+  const n = name.toLowerCase(), q = n.split(/[\s-]+/); let best = null, sc = -1e9;
+  for (const it of Object.values(ITEMS.games[gk] || {})) {
+    const dn = it.n.toLowerCase(); if (dn === n) return it;
+    const dw = dn.split(/[\s-]+/), w = new Set([...it.w, ...dw]), hit = q.filter(x => w.has(x)).length;
+    if (hit === q.length && hit * 10 - dw.length > sc) { best = it; sc = hit * 10 - dw.length; }
+  }
+  return best;
+}
+function invData(gk, g) {
+  const lit = new Set(g.lit || []), tr = new Set(g.tr || []); let w = 0;
+  const items = g.inv.map(n => { const it = itemInfo(gk, n); w += it ? it.sz : 5; const src = it ? it.lt : /lantern|lamp|torch|candle/i.test(n);
+    return {n, lt: lit.has(n) ? 2 : src ? 1 : 0, tr: tr.has(n) ? 1 : 0}; });
+  return {items, load: [w, (ITEMS && ITEMS.load) || 100]};
 }
 // CDN loader is used when cdn.json matches the local zmap.js + atlas.json; otherwise inline SVG
 function cdn() {
@@ -63,19 +81,26 @@ function encode(st, zoom, sheet) {     // compact state for dist/zw.js (2-char b
   if (g.found.length) o.f = g.found.map(rd);
   const t = uniq(g.trav.map(x => x.split('>')[0]).filter(x => a.rooms[x.split(':')[0]].mz)); if (t.length) o.t = t.map(rd);
   const s = Object.entries(g.seen).filter(([, v]) => v.length); if (s.length) o.s = Object.fromEntries(s.map(([r, v]) => [ix[r], v.join('|')]));
+  const ex = new Set(g.exam || []), e = uniq(s.flatMap(([, v]) => v)).filter(i => ex.has(i)); if (g.exam) o.e = e.join('|');
   if (zoom && zoom !== 'player') o.z = zoom;
   if (sheet) o.sh = sheet;
   return o;
 }
-function widget(st, zoom, sheet) {
-  const g = cur(st), url = cdn();
-  const r = Z.render(atlas(st), g, {zoom: zoom || 'player', sheet});
+// show: {map, inv}. CDN mode prints placeholders + a loader; otherwise inline SVGs
+function widget(st, zoom, sheet, show) {
+  const g = cur(st), url = cdn(), sv = [];
+  const r = show.map && Z.render(atlas(st), g, {zoom: zoom || 'player', sheet});
+  const iv = show.inv && invData(st.game, g), ri = iv && Z.renderInv(iv);
   const br = st.branch ? ' · <span style="color:var(--text-warning)">fracture</span>' : '';
-  const foot = `<div style="font:12px/1.4 Georgia,serif;color:var(--text-secondary);text-align:center;margin-top:6px">${esc(stats(st)).replace(/·/g, '&#183;')}${br}</div>`;
-  if (!url) return `<div style="max-width:440px;margin:0 auto">${r.svg}${foot}</div>`;
-  const id = 'z' + Math.random().toString(36).slice(2, 6);
-  return `<div style="max-width:440px;margin:0 auto"><div id="${id}" style="aspect-ratio:${r.view[2]}/${r.view[3]};color:var(--text-secondary)"></div>${foot}</div>` +
-    `<script>import("${url}").then(m=>m.default("${id}",${JSON.stringify(encode(st, zoom, sheet)).replace(/</g, '\\u003c')})).catch(()=>{document.getElementById("${id}").textContent="Map could not load"})</script>`;
+  const foot = `<div style="font:12px/1.4 Georgia,serif;color:var(--text-secondary);text-align:center;margin-top:6px">${esc(stats(st, show.inv)).replace(/·/g, '&#183;')}${br}</div>`;
+  const gap = show.map && show.inv ? 'margin-top:8px;' : '';
+  if (!url) return `<div style="max-width:440px;margin:0 auto">${r ? r.svg : ''}${ri ? `<div style="${gap}">${ri.svg}</div>` : ''}${foot}</div>`;
+  const id = 'z' + Math.random().toString(36).slice(2, 6), o = show.map ? encode(st, zoom, sheet) : {};
+  if (iv) { o.I = iv.items.map(t => t.tr ? [t.n, t.lt, 1] : t.lt ? [t.n, t.lt] : t.n); o.w = iv.load; }
+  if (r) sv.push(`<div id="${id}" style="aspect-ratio:${r.view[2]}/${r.view[3]};color:var(--text-secondary)"></div>`);
+  if (ri) sv.push(`<div id="${id}i" style="${gap}aspect-ratio:400/${ri.h};color:var(--text-secondary)"></div>`);
+  return `<div style="max-width:440px;margin:0 auto">${sv.join('')}${foot}</div>` +
+    `<script>import("${url}").then(m=>m.default("${id}",${JSON.stringify(o).replace(/</g, '\\u003c')})).catch(()=>{document.getElementById("${id}${r ? '' : 'i'}").textContent="Map could not load"})</script>`;
 }
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -83,7 +108,8 @@ function writeSave(st) {
   const tpl = fs.readFileSync(path.join(DIR, 'save_template.html'), 'utf8');
   const games = {};
   for (const gk of Object.keys(st.games)) games[gk] = viewAtlas(gk, st.games[gk]);
-  const data = JSON.stringify({state: st, atlas: games, saved: new Date().toISOString()}).replace(/</g, '\\u003c');
+  const inv = {}; for (const gk of Object.keys(st.games)) inv[gk] = invData(gk, st.games[gk]);
+  const data = JSON.stringify({state: st, atlas: games, inv, saved: new Date().toISOString()}).replace(/</g, '\\u003c');
   const js = fs.readFileSync(path.join(DIR, 'zmap.js'), 'utf8');
   const html = tpl.replace('/*ZMAP*/', () => js).replace('"__STATE__"', () => data);
   fs.writeFileSync(SAVE, html);
@@ -121,7 +147,8 @@ switch (cmd) {
   case 'lit': { need(); const g = cur(st); g.blind = g.blind.filter(r => r !== g.here); save(st); break; }    // here now seen with light
   case 'see': { need(); const g = cur(st); const room = pos.length > 1 && atlas(st).rooms[String(pos[0]).toUpperCase()] ? canon(st, pos.shift()) : g.here; g.seen[room] = uniq([...(g.seen[room] || []), ...pos]); save(st); break; }
   case 'unsee': { need(); const g = cur(st); const room = pos.length > 1 && atlas(st).rooms[String(pos[0]).toUpperCase()] ? canon(st, pos.shift()) : g.here; g.seen[room] = (g.seen[room] || []).filter(i => !pos.includes(i)); if (!g.seen[room].length) delete g.seen[room]; save(st); break; }
-  case 'take': { need(); const g = cur(st); for (const it of pos) { for (const r in g.seen) { g.seen[r] = g.seen[r].filter(i => i !== it); if (!g.seen[r].length) delete g.seen[r]; } g.inv = uniq([...g.inv, it]); } touch(); save(st); break; }
+  case 'exam': { need(); const g = cur(st); g.exam = uniq([...(g.exam || []), ...pos]); save(st); break; }  // examined/opened/used: drops the ? badge
+  case 'take': { need(); const g = cur(st); g.exam = uniq([...(g.exam || []), ...pos]); for (const it of pos) { for (const r in g.seen) { g.seen[r] = g.seen[r].filter(i => i !== it); if (!g.seen[r].length) delete g.seen[r]; } g.inv = uniq([...g.inv, it]); } touch(); save(st); break; }
   case 'drop': { need(); const g = cur(st); for (const it of pos) { g.inv = g.inv.filter(i => i !== it); g.seen[g.here] = uniq([...(g.seen[g.here] || []), it]); } touch(); save(st); break; }
   case 'lose': { need(); const g = cur(st); g.inv = g.inv.filter(i => !pos.includes(i)); touch(); save(st); break; } // item gone (eaten, stolen...)
   case 'found': {         // found <dir> | found ROOM:dir  - reveal a secret exit (and its way back)
@@ -151,7 +178,10 @@ switch (cmd) {
     } else die('branch start|rewind');
     save(st); break;
   }
-  case 'widget': { need(); process.stdout.write(widget(st, pos[0], opts.sheet)); break; }
+  case 'widget': { need(); process.stdout.write(widget(st, pos[0], opts.sheet, {map: true, inv: !!opts.inv})); break; }  // --inv adds the inventory panel
+  case 'inv': { need(); process.stdout.write(widget(st, null, null, {inv: true})); break; }
+  case 'light': { need(); const g = cur(st), it = pos[0], on = pos[1] !== 'off'; g.lit = (g.lit || []).filter(i => i !== it); if (on) g.lit.push(it); save(st); break; }  // light <item> [on|off]
+  case 'treasure': { need(); const g = cur(st); g.tr = uniq([...(g.tr || []), ...pos]); save(st); break; }  // only once the game has revealed its value
   case 'svg': { need(); process.stdout.write(Z.render(atlas(st), cur(st), {zoom: pos[0] || 'player', sheet: opts.sheet}).svg); break; }
   case 'save': { need(); console.log(writeSave(st)); break; }
   case 'rooms': {         // rooms [text]  - find room ids

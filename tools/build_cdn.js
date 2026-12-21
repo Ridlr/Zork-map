@@ -16,18 +16,19 @@ function loadFont() {
   if (font || typeof FontFace === 'undefined') return;
   font = ['normal', 'italic'].map(s => { const f = new FontFace('IM Fell English', 'url(${FONT}' + s + '.woff2)', {style: s}); document.fonts.add(f); return f.load().catch(() => {}); });
 }
-// s: {g, h, v, b?, f?, t?, s?, z?, sh?}  rooms are 2-char base36 indexes into K[g]
+// s: {g, h, v, b?, f?, t?, s?, e?, z?, sh?, I?: inventory [name | [name, lit, treasure]], w?: [load, max]}  rooms are 2-char base36 indexes into K[g]
 export function decode(s) {
   const k = K[s.g], r = c => k[parseInt(c, 36)], list = x => (x || '').match(/../g) || [];
   const rd = x => r(x.slice(0, 2)) + ':' + x.slice(2);
   return {here: r(s.h), visited: list(s.v).map(r), blind: list(s.b).map(r), found: (s.f || []).map(rd), trav: (s.t || []).map(x => rd(x) + '>'),
-    seen: Object.fromEntries(Object.entries(s.s || {}).map(([i, v]) => [r(i), v.split('|')]))};
+    seen: Object.fromEntries(Object.entries(s.s || {}).map(([i, v]) => [r(i), v.split('|')])),
+    exam: s.e === undefined ? undefined : s.e.split('|').filter(Boolean)};
 }
 export const src = '${src}';
 export default function (id, s) {
   loadFont();
-  const el = document.getElementById(id);
-  el.innerHTML = Z.render(A[s.g], decode(s), {zoom: s.z || 'player', sheet: s.sh, idp: id + 'm'}).svg;
+  if (s.h !== undefined) document.getElementById(id).innerHTML = Z.render(A[s.g], decode(s), {zoom: s.z || 'player', sheet: s.sh, idp: id + 'm'}).svg;
+  if (s.I) document.getElementById(id + 'i').innerHTML = Z.renderInv({items: s.I.map(t => typeof t === 'string' ? {n: t} : {n: t[0], lt: t[1], tr: t[2]}), load: s.w}, {idp: id + 'n'}).svg;
 }
 `;
 fs.mkdirSync(path.join(ROOT, 'dist'), {recursive: true});

@@ -566,14 +566,14 @@ function render(atlas, st, opt) {
   W(join(mark));
 
   // --- items
-  const it = [], usedIcons = new Set();
+  const it = [], qs = [], usedIcons = new Set(), exam = st.exam ? new Set(st.exam) : null;
   for (const k of vis) {
     const g = G[k]; if (!inView(g) || blind.has(k)) continue;
     const list = (seen[k] || []).slice(0, 5); if (!list.length) continue;
     const n = list.length, sp = Math.min(19, (g.w - 14) / n), y = g.cy - Math.min(14, g.h * .16), x0 = g.cx - sp * (n - 1) / 2;
     list.forEach((nm, i) => {
       const ic = n === 5 && i === 4 && (seen[k] || []).length > 5 ? null : iconFor(nm);
-      if (ic) { usedIcons.add(ic); it.push(`<use href="#${id('i' + ic)}" x="${r0(x0 + i * sp)}" y="${r0(y)}"/>`); }
+      if (ic) { usedIcons.add(ic); it.push(`<use href="#${id('i' + ic)}" x="${r0(x0 + i * sp)}" y="${r0(y)}"/>`); if (exam && !exam.has(nm)) qs.push(`<text x="${r0(x0 + i * sp + 8)}" y="${r0(y - 3)}" class="${id('q')}">?</text>`); }
       else it.push(`<text x="${r0(x0 + i * sp)}" y="${r0(y + 4)}" class="${id('s')}">+${(seen[k] || []).length - 4}</text>`);
     });
   }
@@ -593,6 +593,7 @@ function render(atlas, st, opt) {
     const py = hg.cy + (hg.h > 60 ? hg.h * .08 : 2);
     W(`<g transform="translate(${r0(hg.cx)} ${r0(py)})"><circle r="13" fill="#f2c14e" opacity=".55" filter="url(#${id('b')})"/><circle r="8.5" fill="#c9952b" stroke="${INK}" stroke-width="1.8"/><circle r="4.2" fill="#fff1c2" stroke="${INK}" stroke-width=".8"/></g>`);
   }
+  W(join(qs));                         // unexamined objects: yellow ?
   // --- labels
   const lab = [];
   for (const k of vis) {
@@ -615,11 +616,77 @@ function render(atlas, st, opt) {
   W(`<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#${id('v')})"/>`);
 
   const ls = Math.min(1.3, Math.max(1, sc * .6)), fs = f1(12.5 * ls), fss = f1(10 * ls);
-  const style = `<style>#${pre} text{font-family:"IM Fell English",Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;text-anchor:middle;paint-order:stroke;stroke-linejoin:round}#${pre} .${id('l')}{font-size:${fs}px;font-style:italic;font-weight:600;fill:${INK};stroke:${PARCH};stroke-width:3.2px}#${pre} .${id('s')}{font-size:${fss}px;font-weight:700;fill:#5a1f12;stroke:${PARCH};stroke-width:2.6px;letter-spacing:.5px}</style>`;
+  const style = `<style>#${pre} text{font-family:"IM Fell English",Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;text-anchor:middle;paint-order:stroke;stroke-linejoin:round}#${pre} .${id('l')}{font-size:${fs}px;font-style:italic;font-weight:600;fill:${INK};stroke:${PARCH};stroke-width:3.2px}#${pre} .${id('s')}{font-size:${fss}px;font-weight:700;fill:#5a1f12;stroke:${PARCH};stroke-width:2.6px;letter-spacing:.5px}#${pre} .${id('q')}{font:700 ${r0(17 * Math.max(1, fs / 12.5))}px Georgia,serif;fill:#ffcf3f;stroke:${INK};stroke-width:3.4px}</style>`;
   const svg = `<svg ${opt.xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}id="${pre}" viewBox="${vx} ${vy} ${vw} ${vh}" width="100%" style="display:block;border-radius:10px">${style}<defs>${defs.join('')}</defs>${out.join('')}</svg>`;
   return {svg, view: [vx, vy, vw, vh], sheet};
 }
 
-const api = {render, T, ICON, iconFor, geom, C};
+// ---------- inventory panel ----------
+// d: {items:[{n, lt?:1 unlit source|2 lit, tr?:1 revealed treasure}], load?:[w, max]}  -> {svg, h}
+// wood frame, scroll banners, ruled parchment: Carried (left), Valuables / Light / Load (right)
+function renderInv(d, opt) {
+  opt = opt || {};
+  const all = d.items || [], pre = opt.idp || ('zi' + (hash(JSON.stringify(d)) % 1296).toString(36)), id = n => pre + n;
+  const W = 400, F = 13, LX = 22, LW = 214, RX = 246, RW = 132, LH = 21, used = new Set(), o = [];
+  const carried = all.filter(t => !t.tr), vals = all.filter(t => t.tr);
+  const fit = (t, n) => t.length > n ? t.slice(0, n - 1) + '…' : t;
+  const wrap = (t, n) => { const L = ['']; for (const x of String(t).split(/(?<=-)|\s+/)) { const c = L[L.length - 1], j = c && !c.endsWith('-') ? c + ' ' + x : c + x; if (c && j.length > n) L.push(x); else L[L.length - 1] = j; } return L.slice(0, 3).map(l => fit(l, n + 2)); };
+  const icon = (n, x, y, sc) => { const ic = iconFor(n); used.add(ic); return `<use href="#${id('i' + ic)}" transform="translate(${x} ${y}) scale(${sc})"/>`; };
+  const banner = (x, y, w, t) => `<g transform="translate(${x} ${y})"><rect x="4" y="2" width="${w - 8}" height="18" rx="3" fill="url(#${id('bn')})" stroke="${INK}" stroke-width="1.1"/><rect x="0" y="0" width="9" height="22" rx="4" fill="url(#${id('rl')})" stroke="${INK}" stroke-width="1.1"/><rect x="${w - 9}" y="0" width="9" height="22" rx="4" fill="url(#${id('rl')})" stroke="${INK}" stroke-width="1.1"/><text x="${w / 2}" y="15.5" class="${id('b')}">${t}</text></g>`;
+  const page = (x, y, w, h) => `<g filter="url(#${id('r')})"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e3cb9b" stroke="#6b4a2a" stroke-width="1"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id('pv')})"/></g>`;
+  const rules = (x, y, w, n, lh) => { let p = ''; for (let i = 1; i <= n; i++) p += `M${x + 6} ${y + i * lh + 2}h${w - 12}`; return `<path d="${p}" stroke="#5a4630" stroke-width=".7" opacity=".5"/>`; };
+  const plaque = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#d9bd8a" stroke="${INK}" stroke-width="1.1" filter="url(#${id('r')})"/><circle cx="${x + 9}" cy="${y + 9}" r="3.6" fill="#9b3b2a" stroke="${INK}" stroke-width=".8"/><circle cx="${x + w - 9}" cy="${y + 9}" r="3.6" fill="#9b3b2a" stroke="${INK}" stroke-width=".8"/><circle cx="${x + 8}" cy="${y + 8}" r="1.1" fill="#f0b9a0"/><circle cx="${x + w - 10}" cy="${y + 8}" r="1.1" fill="#f0b9a0"/><text x="${x + w / 2}" y="${y + 14}" class="${id('b')}">${t}</text>`;
+
+  // left: Carried
+  const top = 52, rowsL = Math.max(4, carried.length), pageL = rowsL * LH + 16;
+  o.push(page(LX, top + 14, LW, pageL), rules(LX, top + 24, LW, rowsL, LH), banner(LX - 6, top, LW + 12, 'Carried'));
+  carried.forEach((t, i) => {
+    const y = top + 24 + i * LH + LH / 2 + 1;
+    if (t.lt === 2) o.push(`<circle cx="${LX + 16}" cy="${y - 1}" r="10" fill="#f5c542" opacity=".75" filter="url(#${id('g')})"/>`);
+    o.push(icon(t.n, LX + 16, y - 1, 1.05), `<text x="${LX + 32}" y="${y + 4}" class="${id('n')}">${esc(fit(t.n, 27))}</text>`);
+    if (t.lt) o.push(`<text x="${LX + LW - 8}" y="${y + 4}" class="${id('t')}"${t.lt === 2 ? '' : ' style="fill:#7d7466"'}>${t.lt === 2 ? 'lit' : 'unlit'}</text>`);
+  });
+  if (!carried.length) o.push(`<text x="${LX + 12}" y="${top + 24 + LH / 2 + 5}" class="${id('n')}" style="fill:#7d7466">Empty-handed.</text>`);
+  const botL = top + 14 + pageL;
+
+  // right: Valuables, Light, Load
+  const vl = vals.map(t => wrap(t.n, 16)), vh = Math.max(2, vl.reduce((a, l) => a + l.length, 0));
+  const pageR = vh * 16 + 18;
+  o.push(page(RX, top + 14, RW, pageR), rules(RX, top + 24, RW, vh, 16), banner(RX - 6, top, RW + 12, 'Valuables'));
+  let ln = 0;
+  vl.forEach(L => { o.push(`<path transform="translate(${RX + 13} ${top + 24 + ln * 16 + 9})" d="M0-5.5l1.6 3.6 3.9.4-3 2.6.9 3.8L0 2.9l-3.4 2 .9-3.8-3-2.6 3.9-.4z" fill="#f2c14e" stroke="${INK}" stroke-width=".8"/>`);
+    L.forEach((l, j) => o.push(`<text x="${RX + 24}" y="${top + 24 + (ln + j) * 16 + 13}" class="${id('v')}">${esc(l)}</text>`)); ln += L.length; });
+  if (!vals.length) o.push(`<text x="${RX + 10}" y="${top + 24 + 13}" class="${id('v')}" style="fill:#7d7466">None yet</text>`);
+  let y = top + 14 + pageR + 10;
+  const lit = all.filter(t => t.lt === 2), src = all.some(t => t.lt);
+  o.push(plaque(RX, y, RW, 44, 'Light'));
+  if (lit.length) o.push(`<circle cx="${RX + 16}" cy="${y + 31}" r="8" fill="#f5c542" opacity=".75" filter="url(#${id('g')})"/>`, icon(lit[0].n, RX + 16, y + 31, .95), `<text x="${RX + 28}" y="${y + 35}" class="${id('v')}">${esc(fit(lit.map(t => t.n).join(', '), 17))}</text>`);
+  else o.push(`<text x="${RX + RW / 2}" y="${y + 35}" class="${id('v')}" style="text-anchor:middle;fill:#7a2a22">${src ? 'none lit' : 'no light source'}</text>`);
+  y += 54;
+  if (d.load) {
+    const [w, m] = d.load, f = Math.min(1, w / m), bw = RW - 24;
+    o.push(plaque(RX, y, RW, 50, 'Load'), `<rect x="${RX + 12}" y="${y + 22}" width="${bw}" height="8" rx="2" fill="#efe0bd" stroke="${INK}" stroke-width="1"/><rect x="${RX + 13.5}" y="${y + 23.5}" width="${f1((bw - 3) * f)}" height="5" fill="${f > .8 ? '#7a2a22' : '#8a5a2b'}"/><text x="${RX + RW / 2}" y="${y + 42}" class="${id('t')}" style="text-anchor:middle">${w} / ${m}</text>`);
+    y += 60;
+  }
+  const H = Math.max(botL + 10, y) + F;
+
+  // frame: planks + nails
+  const nail = (x, y) => `<circle cx="${x}" cy="${y}" r="3" fill="#3b3631" stroke="#15110d" stroke-width=".8"/><circle cx="${x - .9}" cy="${y - .9}" r="1" fill="#a8a199"/>`;
+  const frame = `<rect x="0" y="0" width="${W}" height="${F}" fill="url(#${id('wh')})"/><rect x="0" y="${H - F}" width="${W}" height="${F}" fill="url(#${id('wh')})"/><rect x="0" y="0" width="${F}" height="${H}" fill="url(#${id('wv')})"/><rect x="${W - F}" y="0" width="${F}" height="${H}" fill="url(#${id('wv')})"/>` +
+    `<g fill="none" stroke="#1d130a" stroke-width="1.4"><rect x=".7" y=".7" width="${W - 1.4}" height="${H - 1.4}" rx="3"/><rect x="${F}" y="${F}" width="${W - 2 * F}" height="${H - 2 * F}"/><path d="M${F} 0V${F}M${W - F} 0V${F}M${F} ${H}V${H - F}M${W - F} ${H}V${H - F}"/></g>` +
+    nail(F / 2, F / 2) + nail(W - F / 2, F / 2) + nail(F / 2, H - F / 2) + nail(W - F / 2, H - F / 2) + nail(W / 2, F / 2) + nail(W / 2, H - F / 2);
+  const grain = (k, rot) => `<pattern id="${id(k)}" width="60" height="13" patternUnits="userSpaceOnUse"${rot ? ' patternTransform="rotate(90)"' : ''}><rect width="60" height="13" fill="#6e4b2b"/><path d="M0 3q15 -1.5 30 0t30 0M0 7.5q20 1.5 40 0t20 0M0 11q12 -1 24 0t36 0" fill="none" stroke="#4a3019" stroke-width=".9"/><path d="M0 5q18 1 36 0t24 0" fill="none" stroke="#8a6238" stroke-width=".7"/><ellipse cx="44" cy="6" rx="4" ry="1.6" fill="none" stroke="#4a3019" stroke-width=".7"/></pattern>`;
+  const defs = `<filter color-interpolation-filters="sRGB" id="${id('p')}" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".008" numOctaves="4" seed="7"/><feColorMatrix values=".3 0 0 0 .72 .3 0 0 0 .63 .3 0 0 0 .47 0 0 0 0 1"/></filter><filter color-interpolation-filters="sRGB" id="${id('r')}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="5"/><feDisplacementMap in="SourceGraphic" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter><filter color-interpolation-filters="sRGB" id="${id('g')}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5"/></filter>` +
+    `<radialGradient id="${id('pv')}"><stop offset=".55" stop-color="#7a5a32" stop-opacity="0"/><stop offset="1" stop-color="#7a5a32" stop-opacity=".45"/></radialGradient><radialGradient id="${id('sv')}"><stop offset=".6" stop-color="#3d2a14" stop-opacity="0"/><stop offset="1" stop-color="#3d2a14" stop-opacity=".4"/></radialGradient>` +
+    `<linearGradient id="${id('bn')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b981"/><stop offset=".5" stop-color="#c29a5e"/><stop offset="1" stop-color="#9c7440"/></linearGradient><linearGradient id="${id('rl')}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d5a2e"/><stop offset=".45" stop-color="#e0c592"/><stop offset="1" stop-color="#6e4b23"/></linearGradient>` +
+    grain('wh', 0) + grain('wv', 1) + [...used].map(ic => `<g id="${id('i' + ic)}">${ICON[ic]}</g>`).join('');
+  const style = `<style>#${pre} text{font-family:"IM Fell English",Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;fill:${INK}}#${pre} .${id('h')}{font-size:19px;letter-spacing:7px;text-anchor:middle;fill:#8a5a2b;stroke:#3d2a14;stroke-width:.6px}#${pre} .${id('b')}{font-size:13px;font-weight:700;text-anchor:middle;fill:#3d2a14}#${pre} .${id('n')}{font-size:12.5px;font-style:italic}#${pre} .${id('v')}{font-size:11.5px;font-style:italic}#${pre} .${id('t')}{font-size:10px;font-weight:700;fill:#7a2a22;text-anchor:end;letter-spacing:.4px}</style>`;
+  const svg = `<svg ${opt.xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}id="${pre}" viewBox="0 0 ${W} ${H}" width="100%" style="display:block;border-radius:6px">${style}<defs>${defs}</defs>` +
+    `<rect x="${F}" y="${F}" width="${W - 2 * F}" height="${H - 2 * F}" fill="#000" filter="url(#${id('p')})"/><rect x="${F}" y="${F}" width="${W - 2 * F}" height="${H - 2 * F}" fill="url(#${id('sv')})"/>` +
+    `<text x="${W / 2}" y="40" class="${id('h')}">INVENTORY</text>${o.join('')}${frame}</svg>`;
+  return {svg, h: H};
+}
+
+const api = {render, renderInv, T, ICON, iconFor, geom, C};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ZMAP = api;
 })(typeof window !== 'undefined' ? window : this);
