@@ -20,7 +20,7 @@ const OPP = {n:'s',s:'n',e:'w',w:'e',ne:'sw',sw:'ne',nw:'se',se:'nw',u:'d',d:'u'
 
 // spoiler-safe atlas: visited rooms only; unvisited targets become "?"
 function viewAtlas(gk, gs) {
-  const a = ATLAS[gk], vis = new Set(gs.visited), found = new Set(gs.found), rooms = {};
+  const a = ATLAS[gk], vis = new Set(gs.visited), found = new Set(gs.found), rooms = {}, unk = {};
   for (const id of vis) {
     const r = a.rooms[id]; if (!r) continue;
     const o = Object.assign({}, r), x = {};
@@ -32,7 +32,8 @@ function viewAtlas(gk, gs) {
         const ga = Z.geom(id, r), gb = Z.geom(to, a.rooms[to]); const ang = Math.atan2(gb.cy - ga.cy, gb.cx - ga.cx);
         side = ['e','se','s','sw','w','nw','n','ne'][((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
       }
-      x[d] = (vis.has(to) ? to : '?') + (k || side ? '|' + k : '') + (side ? '|' + side : '');
+      if (!vis.has(to) && !(to in unk)) unk[to] = '?' + Object.keys(unk).length.toString(36);   // same hidden target, same token: n/ne dedupe like the chat map
+      x[d] = (vis.has(to) ? to : unk[to]) + (k || side ? '|' + k : '') + (side ? '|' + side : '');
     }
     o.x = x; rooms[id] = o;
   }
