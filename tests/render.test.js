@@ -54,6 +54,21 @@ test('several ways between two rooms: a passage each once both are explored', ()
   assert.strictEqual(svg({...a, mz: 1}), svg({...a, x: {e: 'B'}}));
 });
 
+// Safari hides the whole map when a filtered layer exceeds about 16 million pixels
+test('filters never reach far beyond the drawn part, however large the map', () => {
+  for (const g in A) {
+    const R = A[g].rooms, ids = Object.keys(R), st = {here: ids[0], visited: ids}, opt = {zoom: 'world', sheet: R[ids[0]].s || 'main'};
+    const full = Z.render(A[g], st, opt).view, [x, y, w, h] = full;
+    for (const win of [undefined, [x + w / 3, y + h / 3, 300.5, 400.5]]) {
+      const r = Z.render(A[g], st, {...opt, win}), v = r.view, used = new Set((r.svg.match(/filter="url\(#[^)]+/g) || []).map(s => s.slice(13)));
+      if (win) assert.ok(v[0] <= win[0] && v[1] <= win[1] && v[0] + v[2] >= win[0] + win[2] && v[2] < win[2] + 3 && v[3] < win[3] + 3, 'window');
+      for (const f of r.svg.match(/<filter [^>]*filterUnits[^>]*>/g)) { const n = k => +f.match(new RegExp(' ' + k + '="([-\\d.]+)"'))[1]; assert.ok(n('width') <= v[2] + 80 + w * .13 && n('height') <= v[3] + 80 + w * .13, f); used.delete(f.match(/id="([^"]+)"/)[1]); }
+      // any other filter in use: the parchment rectangle or small shapes, never a whole group
+      for (const id of used) assert.ok(!new RegExp(`<g [^>]*filter="url\\(#${id}\\)`).test(r.svg), 'unbounded filter on a group: ' + id);
+    }
+  }
+});
+
 test('a sheet with nothing explored renders an empty map', () => {
   const r = Z.render(A['1'], {here: 'WEST-OF-HOUSE', visited: ['WEST-OF-HOUSE']}, {sheet: 'under'});
   assert.deepStrictEqual(r.view, [0, 0, 300, 240]); assert.deepStrictEqual(r.legend, []); assert.ok(!/NaN/.test(r.svg));

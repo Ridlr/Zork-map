@@ -1,4 +1,4 @@
-/* zw.js - Zork map widget. Built from zmap.js + atlas.json (src b92eeb1429a8). */
+/* zw.js - Zork map widget. Built from zmap.js + atlas.json (src 614f2ab8b847). */
 const module = {exports: {}};
 /* zmap.js - Zork map renderer. Pure function: render(atlas, state, opts) -> SVG string. Runs in Node and browsers. */
 (function (root) {
@@ -396,9 +396,15 @@ function render(atlas, st, opt) {
   const clamp = (c, lo, hi, span) => (hi - lo <= span) ? (lo + hi) / 2 : Math.min(Math.max(c, lo + span / 2), hi - span / 2);
   const ccx = zoom === 'player' && hg ? clamp(hg.cx, bx0, bx1, vw) : (bx0 + bx1) / 2;
   const ccy = zoom === 'player' && hg ? clamp(hg.cy, by0, by1, vh) : (by0 + by1) / 2;
-  const vx = r0(ccx - vw / 2), vy = r0(ccy - vh / 2); vw = r0(vw); vh = r0(vh);
-  const cm = zoom === 'player' ? 24 : 80, inView = g => g.x1 > vx - cm && g.x0 < vx + vw + cm && g.y1 > vy - cm && g.y0 < vy + vh + cm;
+  let vx = r0(ccx - vw / 2), vy = r0(ccy - vh / 2); vw = r0(vw); vh = r0(vh);
   const sc = vw / 520; // label scale for zoomed out views
+  // opt.win [x, y, w, h]: draw only that part of the view
+  const win = opt.win;
+  if (win) { vx = Math.floor(win[0]); vy = Math.floor(win[1]); vw = Math.ceil(win[0] + win[2]) - vx; vh = Math.ceil(win[1] + win[3]) - vy; }
+  const cm = zoom === 'player' ? 24 : 80, inView = g => g.x1 > vx - cm && g.x0 < vx + vw + cm && g.y1 > vy - cm && g.y0 < vy + vh + cm;
+  const linkIn = (a, b) => inView(a) || inView(b) || (win && inView({x0: Math.min(a.x0, b.x0), x1: Math.max(a.x1, b.x1), y0: Math.min(a.y0, b.y0), y1: Math.max(a.y1, b.y1)}));
+  // filters cover the view plus a margin: Safari drops a filtered layer larger than about 16 million pixels, which hides the whole map
+  const pad = r0(40 * Math.max(1, sc * .8)), region = `filterUnits="userSpaceOnUse" x="${vx - pad}" y="${vy - pad}" width="${vw + 2 * pad}" height="${vh + 2 * pad}"`;
   const routes = [];
 
   // ---- corridor paths
@@ -433,7 +439,7 @@ function render(atlas, st, opt) {
     else if (g.fam === 'water') waterR.push(g);
   }
   for (const l of links) {
-    if (!inView(l.a) && !inView(l.b)) continue;
+    if (!linkIn(l.a, l.b)) continue;
     if (!l.self && Math.hypot(l.a.cx - l.b.cx, l.a.cy - l.b.cy) > 270) { routes.push(l); continue; }
     if (blind.has(l.a.id) && blind.has(l.b.id)) continue;
     const d = cpath(l), fam = famOf(l.a, l.b);
@@ -470,10 +476,10 @@ function render(atlas, st, opt) {
   for (const k of vis) { const g = G[k]; if (!inView(g)) continue; const pad = g.fam === 'open' ? 6 : 26; mk.push(`<rect x="${r0(g.x0 - pad)}" y="${r0(g.y0 - pad)}" width="${r0(g.w + 2 * pad)}" height="${r0(g.h + 2 * pad)}" rx="30"/>`); }
   for (const [, s] of structs) mk.push(`<rect x="${s.b[0] - 16}" y="${s.b[1] - 16}" width="${s.b[2] + 32}" height="${s.b[3] + 32}" rx="20"/>`);
   const mkC = [...allDunC, ...waterC, ...openC.map(o => o.d)];
-  defs.push(`<filter color-interpolation-filters="sRGB" id="${id('fg')}" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="34" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="${f1(7 * Math.max(1, sc * .8))}"/></filter>`);
+  defs.push(`<filter color-interpolation-filters="sRGB" id="${id('fg')}" ${region}><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="34" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="${f1(7 * Math.max(1, sc * .8))}"/></filter>`);
   const maskAt = defs.length; defs.push('');
   defs.push(`<filter color-interpolation-filters="sRGB" id="${id('pp')}" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".006" numOctaves="5" seed="11"/><feColorMatrix values=".55 0 0 0 .47 .53 0 0 0 .4 .46 0 0 0 .27 0 0 0 0 1"/></filter>`);
-  defs.push(`<filter color-interpolation-filters="sRGB" id="${id('r')}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4.5" xChannelSelector="R" yChannelSelector="G"/></filter>`);
+  defs.push(`<filter color-interpolation-filters="sRGB" id="${id('r')}" ${region}><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4.5" xChannelSelector="R" yChannelSelector="G"/></filter>`);
   defs.push(`<filter color-interpolation-filters="sRGB" id="${id('b')}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.5"/></filter>`);
 
   W(`<g mask="url(#${id('m')})">`);
@@ -537,7 +543,8 @@ function render(atlas, st, opt) {
     W(per(dgC, 'C', t => `fill="none" stroke="${pat(t.fl)}" stroke-width="20" stroke-linecap="round"`));
     W(`</g>`);
     defs.push(`<mask id="${id('fm')}" maskUnits="userSpaceOnUse" x="${vx}" y="${vy}" width="${vw}" height="${vh}">${gR('fill="#fff"')}${gC('fill="none" stroke="#fff" stroke-width="20"')}</mask>`);
-    W(`<g mask="url(#${id('fm')})" opacity=".5"><g filter="url(#${id('b')})" fill="none" stroke="#000" stroke-width="12">${allR}</g></g>`);
+    W(`<g mask="url(#${id('fm')})" opacity=".5"><g filter="url(#${id('bw')})" fill="none" stroke="#000" stroke-width="12">${allR}</g></g>`);
+    defs.push(`<filter color-interpolation-filters="sRGB" id="${id('bw')}" ${region}><feGaussianBlur stdDeviation="3.5"/></filter>`);
   }
   if (A) W('</g>');
   // long jumps: dotted route line with short stubs at both ends
@@ -705,9 +712,10 @@ function render(atlas, st, opt) {
   }
   for (const [, s] of structs) if (s.n && opt.structLabels) lab.push(`<text x="${s.b[0] + s.b[2] / 2}" y="${s.b[1] - 8}" class="${id('l')}">${esc(s.n)}</text>`);
   W(B('label', join(lab)));
-  // vignette
-  defs.push(`<radialGradient id="${id('v')}"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>`);
-  W(B('vignette', `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#${id('v')})"/>`));
+  if (!win) {   // vignette
+    defs.push(`<radialGradient id="${id('v')}"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>`);
+    W(B('vignette', `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#${id('v')})"/>`));
+  }
 
   const ls = Math.min(1.3, Math.max(1, sc * .6)), fs = f1(12.5 * ls), fss = f1(10 * ls);
   const style = `<style>#${pre} text{font-family:${FONT};text-anchor:middle;paint-order:stroke;stroke-linejoin:round}#${pre} .${id('l')}{font-size:${fs}px;font-style:italic;font-weight:600;fill:${INK};stroke:${PARCH};stroke-width:3.2px}#${pre} .${id('s')}{font-size:${fss}px;${SST}}#${pre} .${id('q')}{${QST(r0(17 * Math.max(1, fs / 12.5)))}}</style>`;
@@ -822,7 +830,7 @@ export function decode(s) {
     seen: Object.fromEntries(Object.entries(s.s || {}).map(([i, v]) => [r(i), v.split('|')])),
     exam: s.e === undefined ? undefined : s.e.split('|').filter(Boolean), light: !!s.L};
 }
-export const src = 'b92eeb1429a8';
+export const src = '614f2ab8b847';
 export default function (id, s) {
   loadFont();
   if (s.h !== undefined) { const r = Z.render(A[s.g], decode(s), {zoom: s.z || 'player', sheet: s.sh, idp: id + 'm'}); document.getElementById(id).innerHTML = r.svg + Z.renderLegend(r.legend, {idp: id + 'l'}).svg; }

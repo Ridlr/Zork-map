@@ -21,7 +21,7 @@ h1{font:36px/1.05 "IM Fell English",Palatino,Georgia,serif;margin:2px 0 4px}
 .tabs button.on{background:var(--par);border-color:var(--par);color:var(--ink)}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #map{position:relative;height:min(64vh,640px);background:#050403;border-radius:14px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;margin-top:8px}
-#map svg{position:absolute;left:0;top:0;transform-origin:0 0}
+#map svg{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
 .ctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:8px}
 .ctl button,.zl button{border:1px solid #5a4a33;background:rgba(24,19,14,.85);color:var(--par);font:20px/1 Georgia,serif;border-radius:12px}
 .ctl button{width:44px;height:44px}
@@ -71,29 +71,49 @@ var D = JSON.parse(document.getElementById('zsave').textContent);
 var S = D.state, Z = window.ZMAP, gk = S.game, sheet = null;
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-var map = $('map'), svg = null, vb = null, tx = 0, ty = 0, sc = 1, base = 1, NEAR = 420, lw = 0, lh = 0;
+var map = $('map'), svg = null, vb = null, tx = 0, ty = 0, sc = 1, NEAR = 420, lw = 0, lh = 0;
+var win = null, wsc = 1, painted = 0, timer = 0;   // part of the map that is drawn, its scale, when
 
-function apply(){ lw = map.clientWidth; lh = map.clientHeight; if (svg) svg.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')'; }
-function crisp(){ if (!svg) return; svg.style.willChange = 'auto'; }
+function apply(){ lw = map.clientWidth; lh = map.clientHeight; if (svg) svg.style.transform = 'translate(' + (tx + (win[0] - vb[0]) * sc) + 'px,' + (ty + (win[1] - vb[1]) * sc) + 'px) scale(' + sc / wsc + ')'; }
+// visible part of the map in map units, enlarged k times
+function visible(k){ var w = map.clientWidth / sc, h = map.clientHeight / sc, x = vb[0] - tx / sc - w * (k - 1) / 2, y = vb[1] - ty / sc - h * (k - 1) / 2;
+  var x0 = Math.max(vb[0], x), y0 = Math.max(vb[1], y), x1 = Math.min(vb[0] + vb[2], x + w * k), y1 = Math.min(vb[1] + vb[3], y + h * k);
+  return x1 - x0 < 1 || y1 - y0 < 1 ? null : [x0, y0, x1 - x0, y1 - y0]; }
+// draw only what is on screen plus a margin: Safari hides the map when a filtered layer is larger than about 16 million pixels
+function paint(){
+  clearTimeout(timer); timer = 0;
+  var px = map.clientWidth * map.clientHeight * Math.pow(window.devicePixelRatio || 1, 2), v = visible(Math.max(1.1, Math.min(2, Math.sqrt(4e6 / px)))); if (!v) return;
+  var r = Z.render(D.atlas[gk], S.games[gk], opts(v));
+  map.querySelectorAll('svg').forEach(function(n){ n.remove(); });
+  map.insertAdjacentHTML('afterbegin', r.svg);
+  svg = map.querySelector('svg'); win = r.view; wsc = sc; painted = Date.now();
+  svg.setAttribute('width', win[2] * sc); svg.setAttribute('height', win[3] * sc); svg.style.width = win[2] * sc + 'px'; svg.style.height = win[3] * sc + 'px'; svg.style.borderRadius = '0';
+  if (last || pinch) svg.style.willChange = 'transform';
+  apply();
+}
+function stale(){ var v = visible(1); return !!v && (!win || v[0] < win[0] - 1 || v[1] < win[1] - 1 || v[0] + v[2] > win[0] + win[2] + 1 || v[1] + v[3] > win[1] + win[3] + 1); }
+function later(ms){ if (!timer) timer = setTimeout(paint, ms); }
+function settle(){ if (stale() || Math.abs(Math.log(sc / wsc)) > .05) paint(); }
+function crisp(){ if (!svg) return; svg.style.willChange = 'auto'; settle(); }
 function focus(x, y, units){ // centre map units (x,y) with `units` visible across the width
   var W = map.clientWidth, H = map.clientHeight;
-  sc = Math.max(.15, Math.min(6, W / units / base));
-  tx = W / 2 - (x - vb[0]) * base * sc; ty = H / 2 - (y - vb[1]) * base * sc; apply();
+  sc = Math.max(.15, Math.min(6, W / units));
+  tx = W / 2 - (x - vb[0]) * sc; ty = H / 2 - (y - vb[1]) * sc; apply(); settle();
 }
-function fitAll(){ var W = map.clientWidth, H = map.clientHeight; sc = Math.min(W / (vb[2] * base), H / (vb[3] * base)); tx = (W - vb[2] * base * sc) / 2; ty = (H - vb[3] * base * sc) / 2; apply(); }
+function fitAll(){ var W = map.clientWidth, H = map.clientHeight; sc = Math.min(W / vb[2], H / vb[3]); tx = (W - vb[2] * sc) / 2; ty = (H - vb[3] * sc) / 2; apply(); settle(); }
+function home(){ if (me) focus(me[0], me[1], NEAR); else fitAll(); }
 var me = null;
+function opts(w){ var o = {zoom: 'world', sheet: sheet, idp: 'm' + gk + sheet.slice(0, 2), aspect: 9, minW: 400}; if (w) o.win = w; return o; }
 function draw(){
   var A = D.atlas[gk], G = S.games[gk], here = A.rooms[G.here];
   var sheets = {}; G.visited.forEach(function(r){ if (A.rooms[r]) sheets[A.rooms[r].s] = 1; });
   if (!sheet || !sheets[sheet]) sheet = here.s;
-  var r = Z.render(A, G, {zoom: 'world', sheet: sheet, idp: 'm' + gk + sheet.slice(0, 2), aspect: 9, minW: 400});
-  map.querySelectorAll('svg').forEach(function(n){ n.remove(); });
-  map.insertAdjacentHTML('afterbegin', r.svg);
-  svg = map.querySelector('svg'); vb = r.view; base = 1;
+  var r = Z.render(A, G, opts());   // whole map: bounds and legend only
+  vb = r.view; win = null; svg = null;
   $('legend').innerHTML = Z.renderLegend(r.legend, {idp: 'zleg'}).svg;
-  svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]); svg.style.width = vb[2] + 'px'; svg.style.height = vb[3] + 'px'; svg.style.borderRadius = '0';
   me = null;
-  if (here.s === sheet) { var g = Z.geom(G.here, here); me = [g.cx, g.cy]; focus(g.cx, g.cy, NEAR); } else fitAll();
+  if (here.s === sheet) { var g = Z.geom(G.here, here); me = [g.cx, g.cy]; }
+  home();
   // sheet tabs
   var names = A.sheets || {}, keys = Object.keys(sheets);
   $('sheets').innerHTML = keys.length > 1 ? keys.map(function(k){ return '<button data-s="' + k + '" class="' + (k === sheet ? 'on' : '') + '">' + esc(names[k] || k) + '</button>'; }).join('') : '';
@@ -126,7 +146,8 @@ map.addEventListener('pointermove', function(e){ if (!pts[e.pointerId]) return; 
   if (ids.length === 2 && pinch) { var a = pts[ids[0]], b = pts[ids[1]], r = map.getBoundingClientRect(), k = Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d;
     var ns = Math.max(.15, Math.min(6, pinch.sc * k)), cx = pinch.cx - r.left, cy = pinch.cy - r.top, mx = (a[0] + b[0]) / 2 - r.left, my = (a[1] + b[1]) / 2 - r.top;
     tx = mx - (cx - pinch.tx) * ns / pinch.sc; ty = my - (cy - pinch.ty) * ns / pinch.sc; sc = ns; apply(); }
-  else if (last) { tx += e.clientX - last[0]; ty += e.clientY - last[1]; last = [e.clientX, e.clientY]; apply(); } });
+  else if (last) { tx += e.clientX - last[0]; ty += e.clientY - last[1]; last = [e.clientX, e.clientY]; apply(); }
+  if (stale()) later(Math.max(0, 250 - (Date.now() - painted))); });
 function up(e){
   if (down && Object.keys(pts).length === 1 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10 && Date.now() - down.t < 260) {
     var now = Date.now();
@@ -135,20 +156,22 @@ function up(e){
   }
   delete pts[e.pointerId]; if (Object.keys(pts).length < 2) pinch = null; if (!Object.keys(pts).length) { last = null; down = null; crisp(); } }
 map.addEventListener('pointerup', up); map.addEventListener('pointercancel', up);
-function zoomAt(cx, cy, k){ var r = map.getBoundingClientRect(), x = cx - r.left, y = cy - r.top, ns = Math.max(.15, Math.min(6, sc * k)); tx = x - (x - tx) * ns / sc; ty = y - (y - ty) * ns / sc; sc = ns; apply(); }
-map.addEventListener('wheel', function(e){ e.preventDefault(); var r = map.getBoundingClientRect(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.15 : 1 / 1.15); }, {passive: false});
+function zoomAt(cx, cy, k, soft){ var r = map.getBoundingClientRect(), x = cx - r.left, y = cy - r.top, ns = Math.max(.15, Math.min(6, sc * k)); tx = x - (x - tx) * ns / sc; ty = y - (y - ty) * ns / sc; sc = ns;
+  if (!soft || !svg) { apply(); settle(); return; }
+  svg.style.willChange = 'transform'; apply(); clearTimeout(timer); timer = 0; later(120); }
+map.addEventListener('wheel', function(e){ e.preventDefault(); var r = map.getBoundingClientRect(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.15 : 1 / 1.15, true); }, {passive: false});
 $('zin').onclick = function(){ var r = map.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1.4); };
 $('zout').onclick = function(){ var r = map.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1 / 1.4); };
-$('me').onclick = function(){ if (me) focus(me[0], me[1], NEAR); else fitAll(); };
-map.querySelector('.zl').addEventListener('click', function(e){ var z = e.target.dataset.z; if (z === 'all') fitAll(); if (z === "near") { if (me) focus(me[0], me[1], NEAR); else fitAll(); } });
+$('me').onclick = home;
+map.querySelector('.zl').addEventListener('click', function(e){ var z = e.target.dataset.z; if (z === 'all') fitAll(); if (z === 'near') home(); });
 $('sheets').addEventListener('click', function(e){ var s = e.target.dataset.s; if (s) { sheet = s; draw(); } });
 $('games').addEventListener('click', function(e){ var g = e.target.dataset.g; if (g) { gk = g; sheet = null; info(); draw(); } });
-// keep the current view on resize; mobile toolbars change only the height while scrolling, so ignore that
-window.addEventListener('resize', function(){ if (!svg || !lw || map.clientWidth === lw) return;
-  var u = lw / (sc * base), x = vb[0] + (lw / 2 - tx) / (base * sc), y = vb[1] + (lh / 2 - ty) / (base * sc); focus(x, y, u); });
+// keep the current view on resize; mobile toolbars change only the height while scrolling, so don't move the map then
+window.addEventListener('resize', function(){ if (map.clientWidth === lw) { if (svg) settle(); return; } if (!svg || !lw) { home(); return; }
+  var u = lw / sc, x = vb[0] + (lw / 2 - tx) / sc, y = vb[1] + (lh / 2 - ty) / sc; focus(x, y, u); });
 var hot = window.claude && window.claude.hot;
 function boot(d){ d = d || {}; if (d.gk && S.games[d.gk]) gk = d.gk; if (d.sheet) sheet = d.sheet; info(); draw(); if (d.units && me) focus(me[0], me[1], d.units); }
-if (hot && hot.snapshot) hot.snapshot(function(){ return {gk: gk, sheet: sheet, units: map.clientWidth / (sc * base)}; });
+if (hot && hot.snapshot) hot.snapshot(function(){ return {gk: gk, sheet: sheet, units: map.clientWidth / sc}; });
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 })();
 </script>
