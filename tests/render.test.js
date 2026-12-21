@@ -13,6 +13,46 @@ test('every room renders cleanly at every zoom', () => {
   }
 });
 
+// triangles drawn vs. known compass exits minus the ones a corridor shows (one per explored neighbour)
+const marks = (atlas, st, sheet) => (Z.render(atlas, st, {zoom: 'world', sheet, audit: true}).svg.match(/data-k="exit"/g) || []).length;
+function expected(rooms, visited, sheet, found) {
+  const on = k => rooms[k] && (rooms[k].s || 'main') === sheet; let n = 0;
+  for (const k of visited.filter(on)) {
+    const to = {};
+    for (const [d, v] of Object.entries(rooms[k].x || {})) { const [t, kind = '', side] = v.split('|'); if (!kind.endsWith('!') || found.includes(k + ':' + d)) (to[t] = to[t] || []).push([d, side]); }
+    for (const t in to) {
+      const c = to[t].filter(([d]) => /^[ns]?[ew]?$/.test(d)).length, seen = t === k || (visited.includes(t) && on(t));
+      n += c ? c - (seen ? 1 : 0) : !seen && to[t].some(([d, side]) => side || (!/^[ud]$/.test(d) && on(t))) && !/^[ud]$/.test(to[t][0][0]) ? 1 : 0;
+    }
+  }
+  return n;
+}
+
+test('every known exit is marked, secret ones only once found', () => {
+  for (const g in A) {
+    const R = A[g].rooms, ids = Object.keys(R), trav = ids.flatMap(k => Object.keys(R[k].x || {}).map(d => `${k}:${d}>`)), all = trav.map(t => t.slice(0, -1));
+    for (const here of ids) { const sheet = R[here].s || 'main'; assert.strictEqual(marks(A[g], {here, visited: [here], trav}, sheet), expected(R, [here], sheet, []), `${g} ${here}`); }
+    for (const sheet of new Set(ids.map(k => R[k].s || 'main'))) for (const found of [[], all]) {
+      const here = ids.find(k => (R[k].s || 'main') === sheet);
+      assert.strictEqual(marks(A[g], {here, visited: ids, trav, found}, sheet), expected(R, ids, sheet, found), `${g} ${sheet} found ${found.length}`);
+    }
+  }
+});
+
+test('second exits to the same room: marked, unless secret or untried in a maze', () => {
+  const at = (rooms, st) => marks({rooms}, {here: 'A', visited: ['A', 'B'], ...st}, 'main');
+  const a = {n: 'Quay', t: 'stone', p: [0, 1], x: {n: 'B', e: 'B'}}, b = {n: 'Loft', t: 'stone', p: [0, 0], x: {s: 'A'}};
+  assert.strictEqual(at({A: a, B: b}, {visited: ['A']}), 2);
+  assert.strictEqual(at({A: a, B: b}), 1);
+  const sec = {...a, x: {n: 'B', e: 'B|door!'}};
+  assert.strictEqual(at({A: sec, B: b}), 0); assert.strictEqual(at({A: sec, B: b}, {found: ['A:e']}), 1);
+  const mz = {...a, mz: 1};
+  assert.strictEqual(at({A: mz, B: b}, {trav: ['A:e>B']}), 0); assert.strictEqual(at({A: mz, B: b}, {trav: ['A:e>B', 'A:n>B']}), 1);
+  // the corridor uses the way tried, not an untried one
+  const svg = A => Z.render({rooms: {A, B: b}}, {here: 'A', visited: ['B', 'A'], trav: ['A:e>B']}, {idp: 'q'}).svg;
+  assert.strictEqual(svg(mz), svg({...a, x: {e: 'B'}}));
+});
+
 test('a sheet with nothing explored renders an empty map', () => {
   const r = Z.render(A['1'], {here: 'WEST-OF-HOUSE', visited: ['WEST-OF-HOUSE']}, {sheet: 'under'});
   assert.deepStrictEqual(r.view, [0, 0, 300, 240]); assert.deepStrictEqual(r.legend, []); assert.ok(!/NaN/.test(r.svg));

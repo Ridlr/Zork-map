@@ -325,9 +325,12 @@ function render(atlas, st, opt) {
       if (!exKnown(k, dir, e)) continue;
       const kind = e.k.replace('!', '');
       const tg = e.to, tv = tg !== '?' && visited.has(tg) && G[tg];
-      if (targets.has(tg) && tg !== '?') continue;
-      targets.add(tg);
       const vert = dir === 'u' || dir === 'd';
+      if (targets.has(tg) && tg !== '?') {   // another way to the same room: the corridor shows only the first
+        if (DV[dir]) stubs.push({a, dir: e.side || dir, kind, dup: 1}); else if (vert) stairs.push({a, dir, kind});
+        continue;
+      }
+      targets.add(tg);
       if (tg === k) { if (DV[dir]) links.push({a, b: a, da: dir, db: dir, self: 1, kind}); continue; }
       if (tv) {
         const key = [k, tg].sort().join('|');
@@ -338,7 +341,7 @@ function render(atlas, st, opt) {
         const bx = rooms[tg].x || {}; let db = null, back = false;
         for (const d2 of Object.keys(bx).sort((p, q) => ORDER.indexOf(p) - ORDER.indexOf(q))) {
           const e2 = parseEx(bx[d2]); if (e2.to !== k) continue;
-          back = true; if (DV[d2]) { db = d2; break; }
+          back = true; if (DV[d2] && exKnown(tg, d2, e2)) { db = d2; break; }
         }
         if (!db) db = dirToward(b, a);
         if (!DV[dir] && back && DV[db] && !e.side) da = OPP[db] && DV[OPP[db]] && dirToward(a, b) === OPP[db] ? OPP[db] : da;
@@ -428,8 +431,10 @@ function render(atlas, st, opt) {
   const stubOut = [];
   for (const s of stubs) {
     if (!inView(s.a)) continue;
-    const fam = famOf(s.a), sp = spath(s, s.a.fam === 'open' ? 46 : fam === 'house' ? 14 : 38);
-    if (fam === 'house') { stubOut.push({s, sp}); continue; }
+    const fam = famOf(s.a);
+    let sp = spath(s, s.a.fam === 'open' ? 46 : 38);
+    const [ex, ey] = sp.end;   // second way to a known room, no space for a passage: marker on the wall, so it doesn't seem to lead next door
+    if (fam === 'house' || (s.dup && vis.some(k => { const g = G[k]; return g !== s.a && ex > g.x0 - 22 && ex < g.x1 + 22 && ey > g.y0 - 22 && ey < g.y1 + 22; }))) { sp = spath(s, fam === 'house' ? 14 : 22); stubOut.push({s, sp}); continue; }
     if (fam === 'dun') { (dgC[s.a.r.t] = dgC[s.a.r.t] || []).push(sp.d); allDunC.push(sp.d); }
     else if (fam === 'water') waterC.push(sp.d); else openC.push({d: sp.d, ga: s.a});
     stubOut.push({s, sp});
