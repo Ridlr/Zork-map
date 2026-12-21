@@ -193,6 +193,7 @@ const hatchG = (trap, up) => `<rect x="-8" y="-8" width="16" height="16" fill="$
 const GL = {};
 [
   ['you', 'you', f => `${f ? `<circle r="13" fill="#f2c14e" opacity=".55" filter="${f}"/>` : ''}<circle r="8.5" fill="#c9952b" stroke="${INK}" stroke-width="1.8"/><circle r="4.2" fill="#fff1c2" stroke="${INK}" stroke-width=".8"/>`, d => scl(.85, d())],
+  ['light', 'light on', (f, k = 1) => [[46, '#ff9f3a', .24], [31, '#ffbe55', .32], [19, '#ffe08a', .48]].map(([r, c, o]) => `<circle r="${r}" fill="${c}" opacity="${f1(o * k)}"${f ? ` filter="${f}"` : ''}/>`).join(''), d => '<circle r="11" fill="#1a1510"/>' + scl(.25, d(0, 1.8)) + scl(.42, GL.you.d())],
   ['eyes', 'you, in the dark', () => `<circle cx="-4" r="1.6" fill="#e8d24a"/><circle cx="4" r="1.6" fill="#e8d24a"/>`, d => GL.dark.d(0, 0, 9, 6.5) + scl(1.2, d())],
   ['exit', 'exit', () => `<path d="M-6-7l11 7-11 7z" fill="${GOLD}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>`, d => scl(.9, d())],
   ['updown', 'up / down', up => `<rect x="-8" y="-8" width="16" height="16" rx="1" fill="#a39b8b" stroke="${INK}" stroke-width="1.3"/><path d="${up ? 'M-6 5h12M-5 1h10M-4-3h8' : 'M-4 5h8M-5 1h10M-6-3h12'}" stroke="${INK}" stroke-width="1.6"/>`, d => scl(.85, d(1))],
@@ -220,6 +221,8 @@ const GL = {};
   ['q', 'not examined', null, () => `<text y="6" style="${QST(17)};paint-order:stroke;text-anchor:middle">?</text>`],
   ['more', 'more objects', null, () => `<text y="4" style="font-size:11px;${SST};font-family:${FONT.replace(/"/g, "'")};paint-order:stroke;text-anchor:middle">+2</text>`]
 ].forEach(([k, l, d, g]) => GL[k] = {l, d, g});
+// a carried light source is on (state.light overrides, for the compact CDN state)
+const lightOn = st => st.light !== undefined ? !!st.light : (st.lit || []).some(i => (st.inv || []).includes(i));
 const legendEntry = k => k.startsWith('i:') ? (ICON[k.slice(2)] && ILAB[k.slice(2)] ? [k, ILAB[k.slice(2)], scl(.95, ICON[k.slice(2)])] : null) : GL[k] ? [k, GL[k].l, GL[k].g(GL[k].d)] : null;
 
 // ---------- utils ----------
@@ -654,9 +657,10 @@ function render(atlas, st, opt) {
 
   // --- player marker
   if (hg) {
+    const py = hg.cy + (hg.h > 60 ? hg.h * .08 : 2);
+    if (lightOn(st) && !blind.has(here)) W(M('light', `<g transform="translate(${r0(hg.cx)} ${r0(py)})">${GL.light.d(`url(#${id('b')})`)}</g>`));
     if (blind.has(here)) W(M('eyes', `<g transform="translate(${r0(hg.cx)} ${r0(hg.cy - 14)})">${GL.eyes.d()}</g>`));
     else if (hg.fam !== 'open' && hg.fam !== 'water' && hg.fam !== 'air') W(M('you', `<path d="${hg.d}" fill="none" stroke="#f2c14e" stroke-width="3" opacity=".9"/>`));
-    const py = hg.cy + (hg.h > 60 ? hg.h * .08 : 2);
     W(M('you', `<g transform="translate(${r0(hg.cx)} ${r0(py)})">${GL.you.d(`url(#${id('b')})`)}</g>`));
   }
   W(join(qs));                         // unexamined objects: yellow ?
@@ -777,6 +781,6 @@ function renderInv(d, opt) {
   return {svg, h: H};
 }
 
-const api = {render, renderInv, renderLegend, legendEntry, GL, T, ICON, ILAB, iconFor, geom, C};
+const api = {render, renderInv, renderLegend, legendEntry, lightOn, GL, T, ICON, ILAB, iconFor, geom, C};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ZMAP = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -65,6 +65,7 @@ Env overrides: `ZORK_STATE`, `ZORK_SAVE`, `ZORK_ATLAS`.
 - Secret exits (`|kind!` in atlas) hidden until `found` (`go` through one marks it found).
 - Maze rooms show only exits the player has tried.
 - Dark rooms entered with `--dark` show as "Darkness" with no detail.
+- A carried light that is on (`light item on`) draws a warm glow around the player marker.
 - One-way passages: red chevrons. Long links: dotted route.
 - The white house is one structure; rooms inside appear as entered.
 

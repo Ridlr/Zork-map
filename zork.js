@@ -83,6 +83,7 @@ function encode(st, zoom, sheet) {     // compact state for dist/zw.js (2-char b
   const t = uniq(g.trav.map(x => x.split('>')[0]).filter(x => a.rooms[x.split(':')[0]].mz)); if (t.length) o.t = t.map(rd);
   const s = Object.entries(g.seen).filter(([, v]) => v.length); if (s.length) o.s = Object.fromEntries(s.map(([r, v]) => [ix[r], v.join('|')]));
   const ex = new Set(g.exam || []), e = uniq(s.flatMap(([, v]) => v)).filter(i => ex.has(i)); if (g.exam) o.e = e.join('|');
+  if (Z.lightOn(g)) o.L = 1;
   if (zoom && zoom !== 'player') o.z = zoom;
   if (sheet) o.sh = sheet;
   return o;

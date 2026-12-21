@@ -1,4 +1,4 @@
-/* zw.js - Zork map widget. Built from zmap.js + atlas.json (src 932199d48a60). */
+/* zw.js - Zork map widget. Built from zmap.js + atlas.json (src cd71436cfcda). */
 const module = {exports: {}};
 /* zmap.js - Zork map renderer. Pure function: render(atlas, state, opts) -> SVG string. Runs in Node and browsers. */
 (function (root) {
@@ -195,6 +195,7 @@ const hatchG = (trap, up) => `<rect x="-8" y="-8" width="16" height="16" fill="$
 const GL = {};
 [
   ['you', 'you', f => `${f ? `<circle r="13" fill="#f2c14e" opacity=".55" filter="${f}"/>` : ''}<circle r="8.5" fill="#c9952b" stroke="${INK}" stroke-width="1.8"/><circle r="4.2" fill="#fff1c2" stroke="${INK}" stroke-width=".8"/>`, d => scl(.85, d())],
+  ['light', 'light on', (f, k = 1) => [[46, '#ff9f3a', .24], [31, '#ffbe55', .32], [19, '#ffe08a', .48]].map(([r, c, o]) => `<circle r="${r}" fill="${c}" opacity="${f1(o * k)}"${f ? ` filter="${f}"` : ''}/>`).join(''), d => '<circle r="11" fill="#1a1510"/>' + scl(.25, d(0, 1.8)) + scl(.42, GL.you.d())],
   ['eyes', 'you, in the dark', () => `<circle cx="-4" r="1.6" fill="#e8d24a"/><circle cx="4" r="1.6" fill="#e8d24a"/>`, d => GL.dark.d(0, 0, 9, 6.5) + scl(1.2, d())],
   ['exit', 'exit', () => `<path d="M-6-7l11 7-11 7z" fill="${GOLD}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>`, d => scl(.9, d())],
   ['updown', 'up / down', up => `<rect x="-8" y="-8" width="16" height="16" rx="1" fill="#a39b8b" stroke="${INK}" stroke-width="1.3"/><path d="${up ? 'M-6 5h12M-5 1h10M-4-3h8' : 'M-4 5h8M-5 1h10M-6-3h12'}" stroke="${INK}" stroke-width="1.6"/>`, d => scl(.85, d(1))],
@@ -222,6 +223,8 @@ const GL = {};
   ['q', 'not examined', null, () => `<text y="6" style="${QST(17)};paint-order:stroke;text-anchor:middle">?</text>`],
   ['more', 'more objects', null, () => `<text y="4" style="font-size:11px;${SST};font-family:${FONT.replace(/"/g, "'")};paint-order:stroke;text-anchor:middle">+2</text>`]
 ].forEach(([k, l, d, g]) => GL[k] = {l, d, g});
+// a carried light source is on (state.light overrides, for the compact CDN state)
+const lightOn = st => st.light !== undefined ? !!st.light : (st.lit || []).some(i => (st.inv || []).includes(i));
 const legendEntry = k => k.startsWith('i:') ? (ICON[k.slice(2)] && ILAB[k.slice(2)] ? [k, ILAB[k.slice(2)], scl(.95, ICON[k.slice(2)])] : null) : GL[k] ? [k, GL[k].l, GL[k].g(GL[k].d)] : null;
 
 // ---------- utils ----------
@@ -656,9 +659,10 @@ function render(atlas, st, opt) {
 
   // --- player marker
   if (hg) {
+    const py = hg.cy + (hg.h > 60 ? hg.h * .08 : 2);
+    if (lightOn(st) && !blind.has(here)) W(M('light', `<g transform="translate(${r0(hg.cx)} ${r0(py)})">${GL.light.d(`url(#${id('b')})`)}</g>`));
     if (blind.has(here)) W(M('eyes', `<g transform="translate(${r0(hg.cx)} ${r0(hg.cy - 14)})">${GL.eyes.d()}</g>`));
     else if (hg.fam !== 'open' && hg.fam !== 'water' && hg.fam !== 'air') W(M('you', `<path d="${hg.d}" fill="none" stroke="#f2c14e" stroke-width="3" opacity=".9"/>`));
-    const py = hg.cy + (hg.h > 60 ? hg.h * .08 : 2);
     W(M('you', `<g transform="translate(${r0(hg.cx)} ${r0(py)})">${GL.you.d(`url(#${id('b')})`)}</g>`));
   }
   W(join(qs));                         // unexamined objects: yellow ?
@@ -779,7 +783,7 @@ function renderInv(d, opt) {
   return {svg, h: H};
 }
 
-const api = {render, renderInv, renderLegend, legendEntry, GL, T, ICON, ILAB, iconFor, geom, C};
+const api = {render, renderInv, renderLegend, legendEntry, lightOn, GL, T, ICON, ILAB, iconFor, geom, C};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ZMAP = api;
 })(typeof window !== 'undefined' ? window : this);
 
@@ -790,15 +794,15 @@ function loadFont() {
   if (font || typeof FontFace === 'undefined') return;
   font = ['normal', 'italic'].map(s => { const f = new FontFace('IM Fell English', 'url(https://cdn.jsdelivr.net/npm/@fontsource/im-fell-english@5.3.1/files/im-fell-english-latin-400-' + s + '.woff2)', {style: s}); document.fonts.add(f); return f.load().catch(() => {}); });
 }
-// s: {g, h, v, b?, f?, t?, s?, e?, z?, sh?, I?: inventory [name | [name, lit, treasure]], w?: [load, max]}  rooms are 2-char base36 indexes into K[g]
+// s: {g, h, v, b?, f?, t?, s?, e?, L?: light on, z?, sh?, I?: inventory [name | [name, lit, treasure]], w?: [load, max]}  rooms are 2-char base36 indexes into K[g]
 export function decode(s) {
   const k = K[s.g], r = c => k[parseInt(c, 36)], list = x => (x || '').match(/../g) || [];
   const rd = x => r(x.slice(0, 2)) + ':' + x.slice(2);
   return {here: r(s.h), visited: list(s.v).map(r), blind: list(s.b).map(r), found: (s.f || []).map(rd), trav: (s.t || []).map(x => rd(x) + '>'),
     seen: Object.fromEntries(Object.entries(s.s || {}).map(([i, v]) => [r(i), v.split('|')])),
-    exam: s.e === undefined ? undefined : s.e.split('|').filter(Boolean)};
+    exam: s.e === undefined ? undefined : s.e.split('|').filter(Boolean), light: !!s.L};
 }
-export const src = '932199d48a60';
+export const src = 'cd71436cfcda';
 export default function (id, s) {
   loadFont();
   if (s.h !== undefined) { const r = Z.render(A[s.g], decode(s), {zoom: s.z || 'player', sheet: s.sh, idp: id + 'm'}); document.getElementById(id).innerHTML = r.svg + Z.renderLegend(r.legend, {idp: id + 'l'}).svg; }

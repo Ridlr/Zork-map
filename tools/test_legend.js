@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Legend audit: renders every room of every game in several states and zooms (audit mode tags each drawn element),
+// Legend audit: renders every room of every game in several states (light on and off) and zooms (audit mode tags each drawn element),
 // then fails if any element is drawn without a legend entry, if the legend lists a mark that isn't drawn,
 // or if audit tagging changed the drawing. Usage: node tools/test_legend.js
 'use strict';
@@ -23,7 +23,8 @@ function states(g) {
   const exam = NAMES.filter((_, i) => i % 2), full = {visited: ids, found: all, trav: all, seen, exam, moves: 1};
   return here => [
     {here, visited: [here], moves: 1},
-    {...full, here},
+    {...full, here, light: true},
+    {...full, here, blind: [here], light: true},
     {...full, here, blind: [here]},
     {...full, here, blind: ids.filter((k, i) => i % 3 === 0 && k !== here)},
     {...full, here, visited: ids.filter((k, i) => i % 2 === 0 || k === here)}
